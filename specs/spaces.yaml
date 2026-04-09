@@ -1,0 +1,572 @@
+openapi: 3.1.0
+info:
+  title: 'Spaces API'
+  description: The Spaces API provides methods for admins to manage [Spaces](https://support.staffbase.com/hc/en-us/articles/360010454759-Overview-of-Spaces) for their users.
+  contact:
+    email: support@staffbase.com
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+  version: '1.0.0'
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+        description: The domain of your Staffbase platform.
+security:
+  - ApiToken: []
+tags:
+  - name: Spaces
+    description: Operations for creating, retrieving, and managing spaces.
+paths:
+  /spaces:
+    get:
+      summary: List spaces
+      description: The endpoint lists all the spaces in your platform.
+      operationId: getSpaces
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Query'
+      responses:
+        '200':
+          $ref: '#/components/responses/SpacesListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Create a space
+      description: This endpoint creates a new space with the provided properties.
+      operationId: createSpace
+      tags:
+        - Spaces
+      requestBody:
+        $ref: '#/components/requestBodies/SpaceCreatePayload'
+      responses:
+        '201':
+          description: Returns the details of the created space.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /spaces/search:
+    get:
+      summary: Search spaces
+      description: |
+        This endpoint searches for spaces based on the provided query and optional filters. It supports pagination, sorting,and filtering to help refine the results.
+        If you need to retrieve all spaces without applying a query, filters, or sorting, use the `/api/spaces` endpoint for better performance.
+      operationId: searchSpaces
+      tags:
+        - Spaces
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            description: A search term used to filter the result set.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 25
+            description: The maximum number of items to return in the response.
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            description: A pagination cursor to retrieve the next or previous set of results.
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            description: The sorting order to apply to the result set.
+            default: name_asc
+            enum:
+              - name_asc
+              - name_desc
+              - createdAt_desc
+              - updatedAt_desc
+              - relevance_desc
+        - name: sections
+          in: query
+          required: false
+          schema:
+            type: array
+            description: |
+              The sections to filter spaces by. These are based on the Staffbase products that you have enabled for your platform. Valid values are:
+               - `APP_INTRANET`: Filters spaces associated within Employee App or Staffbase Intranet.
+               - `EMAIL`: Filters spaces associated within Staffbase Email.
+            items:
+              type: string
+              enum:
+                - APP_INTRANET
+                - EMAIL
+      responses:
+        '200':
+          $ref: '#/components/responses/SpacesSearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /spaces/{spaceId}:
+    get:
+      summary: Get a space
+      description: This endpoint returns a space based on the provided spaceId.
+      operationId: getSpace
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceId'
+      responses:
+        '200':
+          description: Returns the requested space and its details.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Delete a space
+      description: This endpoint deletes a space based on the provided spaceId.
+      operationId: deleteSpace
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceId'
+      responses:
+        '204':
+          description: The space has been successfully removed from the platform. The status code is returned without a payload.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Update a space
+      description: This endpoint updates a space by its Id based on the provided properties.
+      operationId: updateSpace
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceId'
+      requestBody:
+        $ref: '#/components/requestBodies/SpaceUpdatePayload'
+      responses:
+        '200':
+          description: Returns the updated space and its details.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    ApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative or global editing access level in the following format is required:  
+        `Basic {API_Token}`
+        [Learn more ](https://developers.staffbase.com/concepts/authentication/).
+
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        default: 100
+        description: The maximum number of items to return.
+    Offset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        default: 0
+        description: The number of items to skip before retrieving the result set.
+    Query:
+      name: query
+      in: query
+      required: false
+      schema:
+        type: string
+        description: A search query to filter the result set.
+    SpaceId:
+      name: spaceId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The system-generated Id assigned to the space during its creation.
+      example: 5f880996b96e564265e8e852
+
+  requestBodies:
+    SpaceCreatePayload:
+      description: Properties to create a space. Required properties must be provided.
+      required: true
+      content:
+        application/json:
+          examples:
+            name_only:
+              summary: Create with name only
+              description: Create a space with only the specified name.
+              value:
+                name: Space name
+            with_accessors:
+              summary: Create with accessors
+              description: Create a space with specified accessors.
+              value:
+                name: Space name
+                accessorIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+            with_admins:
+              summary: Create with admins
+              description: Create a space with specified administrators.
+              value:
+                name: Space Name
+                adminIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+            create_full_space:
+              summary: Create a space with specified administrators and accessors.
+              description: Create a space with the specified administrators and accessors.
+              value:
+                name: New space name
+                accessorIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+                adminIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+            create_full_space_with_sections:
+              summary: Create a space with specified administrators, accessors and sections.
+              description: Create a space with specified administrators, accessors and sections.
+              value:
+                name: New space name
+                accessorIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+                adminIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+                sections:
+                  - APP_INTRANET
+                  - EMAIL
+          schema:
+            $ref: '#/components/schemas/SpaceCreatePayload'
+    SpaceUpdatePayload:
+      description: Properties to update a space. Required properties must be provided.
+      required: true
+      content:
+        application/json:
+          examples:
+            update_name:
+              summary: Update name
+              description: Update the name of the space.
+              value:
+                name: New space name
+            update_accessors:
+              summary: Update accessors
+              description: Update the accessors of the space.
+              value:
+                accessorIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+            update_admins:
+              summary: Update admins
+              description: Update the administrators of the space.
+              value:
+                adminIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+            update_multiple_properties:
+              summary: Update multiple properties
+              description: Update multiple properties of the space.
+              value:
+                name: New Space Name
+                adminIDs:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+            delete_sections:
+              summary: Delete all sections
+              description: Delete all sections of the space.
+              value:
+                sections: null
+            update_sections:
+              summary: Update sections
+              description: Update the sections of the space.
+              value:
+                sections:
+                  - APP_INTRANET
+          schema:
+            $ref: '#/components/schemas/SpaceUpdatePayload'
+
+  schemas:
+    SpaceName:
+      type: string
+      description: The name of the space.
+      examples:
+        - All employees
+        - Germany
+        - My custom space name
+
+    SpaceAdminIds:
+      type: array
+      description: The identifiers of the space administrators.
+      items:
+        type: string
+        examples:
+          - 5f880996b96e564265e8e852
+          - 5f880996b96e564265e8e853
+
+    SpaceAccessorIds:
+      type: array
+      description: The identifiers of the accessors of the space.
+      items:
+        type: string
+        examples:
+          - 5f880996b96e564265e8e852
+          - 5f880996b96e564265e8e853
+
+    SpaceSections:
+      type: array
+      description: A list of section-names enabled for the space.
+      items:
+        type: string
+        description: Name of an enabled space-section
+        enum:
+          - APP_INTRANET
+          - EMAIL
+
+    SpaceCreatePayload:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/SpaceName'
+        adminIDs:
+          $ref: '#/components/schemas/SpaceAdminIds'
+        accessorIDs:
+          $ref: '#/components/schemas/SpaceAccessorIds'
+        sections:
+          $ref: '#/components/schemas/SpaceSections'
+      required:
+        - name
+
+    SpaceUpdatePayload:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/SpaceName'
+        adminIDs:
+          $ref: '#/components/schemas/SpaceAdminIds'
+        accessorIDs:
+          $ref: '#/components/schemas/SpaceAccessorIds'
+        sections:
+          $ref: '#/components/schemas/SpaceSections'
+
+    Space:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The system-generated Id assigned to the space during its creation.
+          examples:
+            - 5f880996b96e564265e8e852
+        name:
+          $ref: '#/components/schemas/SpaceName'
+        branchID:
+          type: string
+          description: The branch id of your platform.
+          examples:
+            - 5f880996b96e564265e8e854
+        parentId:
+          type: string
+          description: The Id of the parent space, if applicable.
+          examples:
+            - 5f880996b96e564265e8e853
+        childIds:
+          type: array
+          description: The Id of the child space, if applicable.
+          items:
+            type: string
+            examples:
+              - 5f880996b96e564265e8e852
+              - 5f880996b96e564265e8e853
+        rootMenuNodeId:
+          type: string
+          description: The id of the menu node that is the root of the space, if applicable.
+          examples:
+            - 5f880996b96e564265e8e852
+        adminIDs:
+          $ref: '#/components/schemas/SpaceAdminIds'
+        admins:
+          type: object
+          description: The space administrators who can manage the space.
+          deprecated: true
+        accessorIDs:
+          $ref: '#/components/schemas/SpaceAccessorIds'
+        accessors:
+          type: object
+          description: The users who can access the space.
+          deprecated: true
+        links:
+          type: object
+          description: Hypermedia links for the space.
+          deprecated: true
+        sections:
+          $ref: '#/components/schemas/SpaceSections'
+      required:
+        - id
+        - name
+        - branchID
+
+    SpaceV2:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The system-generated Id assigned to the space during its creation.
+          examples:
+            - 5f880996b96e564265e8e852
+        name:
+          $ref: '#/components/schemas/SpaceName'
+        adminIDs:
+          $ref: '#/components/schemas/SpaceAdminIds'
+        parentId:
+          type: string
+          deprecated: true
+          description: The Id of the parent space, if applicable.
+          examples:
+            - 5f880996b96e564265e8e853
+        childIds:
+          type: array
+          deprecated: true
+          description: The Id of the child space, if applicable.
+          items:
+            type: string
+            examples:
+              - 5f880996b96e564265e8e852
+              - 5f880996b96e564265e8e853
+        accessorIDs:
+          $ref: '#/components/schemas/SpaceAccessorIds'
+        sections:
+          $ref: '#/components/schemas/SpaceSections'
+
+  responses:
+    Unauthorized:
+      description: __Unauthorized__ - Request not authenticated due to missing, invalid, or expired session.
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: This endpoint requires authentication.
+            type: NotLoggedInException
+
+    NotFound:
+      description: |
+        __NotFound__ - The requested entity could not be found.
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: <Entity> '<id>' could not be found.
+            type: ObjectNotFoundException
+
+    BadRequest:
+      description: |
+        __BadRequest__ - Request was not valid, maybe missing or invalid parameters. See body for more details.
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: Invalid parameter detected. [parameterName="<parameter>"]
+            type: InvalidParameterException
+
+    SpacesSearchResponse:
+      description: Returns a list of spaces based on the search request.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              entries:
+                type: array
+                description: The list of spaces matching the query and filter.
+                items:
+                  type: object
+                  description: A space matching the search request.
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/SpaceV2'
+              total:
+                type: integer
+                format: int32
+                description: The total number of items matching the query and filter.
+              nextCursor:
+                type: string
+                description: The cursor to continue pagination.
+
+    SpacesListResponse:
+      description: Returns a list of all spaces in the platform.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              limit:
+                type: integer
+                format: int32
+                description: The limit applied when requesting the result set.
+              offset:
+                type: integer
+                format: int32
+                description: The offset applied when requesting the result set.
+              total:
+                type: integer
+                format: int32
+                description: The total number of items available.
+              links:
+                type: object
+                deprecated: true
+                description: Hypermedia links for the Spaces
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Space'

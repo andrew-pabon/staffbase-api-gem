@@ -1,0 +1,372 @@
+openapi: 3.0.2
+info:
+  title: Chat API
+  description: Interacting with the Chat Plugin.
+    <br> <br>
+    All end points for our Chat API require authentication. To learn how authentication works with the Staffbase API please consider the [authentication section](https://developers.staffbase.com/authentication/).
+  version: 1.0.0
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+  contact:
+    email: support@staffbase.com
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+tags:
+  - name: Conversations
+    description: API for interacting with Chat Conversations.
+paths:
+  /installations/{chatId}/conversations:
+    post:
+      operationId: CreateConversation
+      tags:
+        - 'Conversations'
+      summary: Create a conversation
+      security:
+        - ChatToken: []
+      description: |
+        Create a **Direct** conversation (with 1 partner).
+          * If Direct Conversation with this partner already exists,
+          a conversation will be updated with provided message.
+
+        Create a **Group** conversation (with 1 or more partners).
+          * If Group Conversation with those partners already exists,
+          a new conversation with same partners will be created.
+      requestBody:
+        description: Request Body for creating a Conversation
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CreateDirectConversationRequestBody'
+                - $ref: '#/components/schemas/CreateGroupConversationRequestBody'
+            examples:
+              createDirect:
+                $ref: '#/components/examples/CreateDirectConversation'
+              createGroup:
+                $ref: '#/components/examples/CreateGroupConversation'
+      parameters:
+        - $ref: '#/components/parameters/ChatId'
+      responses:
+        '200':
+          description: Conversation successfully created or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          description: Required parameter is not provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                400Example:
+                  $ref: '#/components/examples/400Error'
+        '401':
+          description: Endpoint was requested without required permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                401Example:
+                  $ref: '#/components/examples/401Error'
+        '404':
+          description: Installation or Participant entity cannot be found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                404Example:
+                  $ref: '#/components/examples/404Error'
+        '413':
+          description: Size of the Message exceeded set limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                413Example:
+                  $ref: '#/components/examples/413Error'
+  /conversations/{conversationId}:
+    delete:
+      operationId: DeleteConversation
+      tags:
+        - 'Conversations'
+      summary: Delete a conversation
+      security:
+        - OwnerToken: []
+      description: |
+        Deletes the conversation based on the provided conversation id. The API token must be the one that created the conversation.
+        Only group conversations can be deleted; one-on-one conversations cannot be deleted using this endpoint.
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        '204':
+          description: The conversation has been deleted
+        '401':
+          description: Endpoint was requested without required permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                401Example:
+                  $ref: '#/components/examples/401Error'
+        '404':
+          description: Chat or conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                404Example:
+                  $ref: '#/components/examples/404Error'
+
+components:
+  securitySchemes:
+    ChatToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        The API token with at least read access to the chat installation and must be specified in the following format:  `Basic {API_Token}`
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+    OwnerToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        The API token that created the conversation and must be specified in the following format:  `Basic {API_Token}`
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  examples:
+    CreateDirectConversation:
+      summary: Creating a Direct Conversation
+      value:
+        message: Hello what is this?
+        participantIDs: [5e1de670731bd554f02d5f90]
+        type: direct
+    CreateGroupConversation:
+      summary: Creating a Group Conversation
+      value:
+        message: Hello what is this?
+        participantIDs: [5e1de670731bd554f02d5f90, 5e1de670731bd554f02d5f91]
+        type: group
+    400Error:
+      summary: Bad request error
+      value:
+        identifier: 4002
+        statusCode: 400
+        message: Parameter 'participantIDs' is required
+        extended:
+          parameterName: 'participantIDs'
+        type: MissingParameterException
+        ref: ERROR_MISSING_REQUIRED_PARAMETER
+    401Error:
+      summary: Authentication error
+      value:
+        identifier: 40102
+        statusCode: 401
+        message: This end point requires authentication
+        type: NotLoggedInException
+        ref: ERROR_LOGIN_REQUIRED
+    404Error:
+      summary: Entity not found error
+      value:
+        identifier: 40408
+        statusCode: 404
+        message: Installation 1234567 could not be found
+        type: NotFoundException
+    413Error:
+      summary: Size of the message exceeded
+      value:
+        identifier: 4130071
+        statusCode: 413
+        message: Maximum size of message exceeded. [size=149746]
+        extended:
+          supplied: 149746
+          limit: 50000
+        type: MessageLengthLimitExceededException
+        ref: ERROR_CHAT_MESSAGE_SIZE_EXCEEDED
+
+  parameters:
+    ChatId:
+      in: path
+      name: chatId
+      required: true
+      description: |
+        The id of the chat.
+        To get the id, open the respective chat in the Studio not on the web or mobile app,
+        and copy the alpha-numerical value at the end of the URL.
+      schema:
+        type: string
+    ConversationId:
+      in: path
+      name: conversationId
+      required: true
+      description: The id of the conversation. This could be either the internal id or the external id of a group conversation.
+      schema:
+        type: string
+
+  schemas:
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Conversation ID
+          example: 5e4bf83022aa08326025d1e2
+        installationID:
+          type: string
+          description: Chat Plugin ID
+          example: 5e1de65c731bd554f02d5f80
+        type:
+          type: string
+          enum: [direct, group]
+          description: Conversation type
+          example: group
+        creatorID:
+          type: string
+          description: ID of the entity that created the Conversation
+          example: 5de62dd928031f65a3cce465
+        adminIDs:
+          type: array
+          items:
+            type: string
+          description: IDs of Conversation admin Users.
+          example: [5de62dd928031f65a3cce465]
+        messageCount:
+          type: integer
+          description: Amount of messages in conversation
+          example: 666
+        meta:
+          type: object
+          description: Conversation metadata
+          properties:
+            title:
+              type: string
+              description: Conversation title
+              example: 'Title of a Group Conversation'
+            image:
+              type: object
+              description: Conversation avatar image
+              properties:
+                original:
+                  $ref: '#/components/schemas/MediaFile'
+                compact:
+                  $ref: '#/components/schemas/MediaFile'
+        status:
+          type: object
+          description: Conversation status
+          properties:
+            oldestUnreadMessageId:
+              type: string
+              description: ID of the oldest unread, used for showing if the conversation has unreads
+            muted:
+              type: boolean
+              description: |
+                Flag showing whether the conversation is muted.
+                Muted conversation don't trigger notifications and don't
+                influence the unread counter.
+            archived:
+              type: boolean
+              description: |
+                Flag showing whether the conversation is archived.
+                Archived conversations can no longer be interacted with.
+
+    MediaFile:
+      type: object
+      properties:
+        url:
+          type: string
+          description: Media file URL
+          example: 'https://lalala.com/1/2/4'
+        width:
+          type: integer
+          description: Media file width in pixels
+          example: 4000
+        height:
+          type: integer
+          description: Media file height in pixels
+          example: 2000
+        format:
+          type: string
+          description: Media file format
+          example: 'jpeg'
+        mimeType:
+          type: string
+          description: Media file Mime type
+          example: 'image/jpeg'
+
+    Error:
+      type: object
+      properties:
+        identifier:
+          type: integer
+          description: Unique identifier for Error
+          example: 40102
+        statusCode:
+          type: integer
+          description: Error HTTP status code
+          example: 401
+        message:
+          type: string
+          description: Error message
+          example: This end point requires authentication
+        type:
+          type: string
+          description: Error type
+          example: NotLoggedInException
+        ref:
+          type: string
+          description: Error reference
+          example: ERROR_LOGIN_REQUIRED
+        extended:
+          type: object
+          description: Map with additional Error information
+          # see https://swagger.io/docs/specification/data-models/dictionaries/
+          additionalProperties: true
+
+    CreateDirectConversationRequestBody:
+      description: Request Body scheme for creating a Direct Conversation
+      type: object
+      required:
+        - message
+        - participantIDs
+      properties:
+        participantIDs:
+          description: ID of Direct Conversation partner. Should be a User.<br/>The *ID* can be based on either the UserID automatically generated by the Staffbase platform or the externalID, if it is added for the user.
+          type: array
+          items:
+            type: string
+        message:
+          description: Message that will be sent by Actor to created conversation
+          type: string
+        type:
+          description: Type of created conversation
+          type: string
+          enum: [direct]
+
+    CreateGroupConversationRequestBody:
+      description: Request Body scheme for creating a Group Conversation
+      type: object
+      required:
+        - type
+        - participantIDs
+      properties:
+        participantIDs:
+          description: IDs of Group Conversation partners. Can be User Group or User
+          type: array
+          items:
+            type: string
+        message:
+          description: Message that will be sent by Actor to created conversation
+          type: string
+        type:
+          description: Type of created conversation
+          type: string
+          enum: [group]

@@ -1,0 +1,1290 @@
+openapi: 3.0.0
+info:
+  description: >
+    Request information on the performance of contents, posts, users and the chat.
+
+    All end points for our Analytics API require authentication. To learn how authentication works with the Staffbase API please consider the [authentication section](https://developers.staffbase.com/authentication/).
+  title: Analytics API
+  version: '2.0'
+  contact:
+    email: support@staffbase.com
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+tags:
+  - name: chat
+    description: Chat analytics
+  - name: content
+    description: Content analytics
+  - name: post
+    description: Post analytics
+  - name: user
+    description: User analytics
+  - name: timeseries
+    description: Timeseries analytics
+  - name: ranking
+    description: Ranking analytics
+paths:
+  /branch/analytics:
+    description: If you would like to access the analytics API then please contact your account manager.
+  /branch/analytics/chats/timeseries:
+    get:
+      operationId: GetBranchAnalyticsChatsTimeseriesV1
+      description: |
+        Returns stats about active chat users, active group conversations and active direct conversations.
+
+        When `format=csv` is specified, the output of the API will be comma-separated text content with
+        a header row to identify the supplied content. The order of the columns is not guaranteed and
+        should always be mapped by their header. Prefer `format=json` wherever possible.
+      parameters:
+        - description: grouping type (values year|month|week|day|hour|fixed)
+          in: query
+          name: groupBy
+          required: true
+          schema:
+            type: string
+        - description: interval start date (e.g. 2019-02-16T23:00:00.000Z)
+          in: query
+          name: since
+          schema:
+            type: string
+        - description: interval end date (e.g. 2021-03-10T23:00:00.000Z)
+          in: query
+          name: until
+          schema:
+            type: string
+        - description: client timezone id (e.g. Europe/Berlin)
+          in: query
+          name: timezone
+          schema:
+            type: string
+        - description: response format (e.g. json)
+          in: query
+          name: format
+          schema:
+            type: string
+            default: json
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serve.chatResult'
+              example:
+                {
+                  'timeseries':
+                    [
+                      {
+                        'group': { 'month': 9, 'year': 2020 },
+                        'activeChatUsers': 3,
+                        'activeDirectConversations': 1,
+                        'activeGroupConversations': 0,
+                      },
+                      {
+                        'group': { 'month': 10, 'year': 2020 },
+                        'activeChatUsers': 3,
+                        'activeDirectConversations': 2,
+                        'activeGroupConversations': 1,
+                      },
+                      {
+                        'group': { 'month': 11, 'year': 2020 },
+                        'activeChatUsers': 1,
+                        'activeDirectConversations': 0,
+                        'activeGroupConversations': 0,
+                      },
+                      {
+                        'group': { 'month': 12, 'year': 2020 },
+                        'activeChatUsers': 1,
+                        'activeDirectConversations': 0,
+                        'activeGroupConversations': 0,
+                      },
+                      {
+                        'group': { 'month': 1, 'year': 2021 },
+                        'activeChatUsers': 3,
+                        'activeDirectConversations': 1,
+                        'activeGroupConversations': 2,
+                      },
+                      {
+                        'group': { 'month': 2, 'year': 2021 },
+                        'activeChatUsers': 4,
+                        'activeDirectConversations': 2,
+                        'activeGroupConversations': 0,
+                      },
+                      {
+                        'group': { 'month': 3, 'year': 2021 },
+                        'activeChatUsers': 4,
+                        'activeDirectConversations': 1,
+                        'activeGroupConversations': 1,
+                      },
+                    ],
+                  'total':
+                    {
+                      'activeChatUsers': 11,
+                      'activeDirectConversations': 6,
+                      'activeGroupConversations': 4,
+                    },
+                }
+            text/csv:
+              example: |
+                year,month,active chat users,active direct conversations,active group conversations
+                2020,9,3,1,0
+                2020,10,3,2,1
+                2020,11,1,0,0
+                2020,12,1,0,0
+                2021,1,3,1,2
+                2021,2,4,2,0
+                2021,3,4,1,1
+        '400':
+          description: Bad Request - If the user made an invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        '503':
+          description: Service Unavailable - If the data store is not available
+      summary: Chat timeseries
+      tags:
+        - chat
+        - timeseries
+  /branch/analytics/contents/rankings:
+    get:
+      operationId: GetBranchAnalyticsContentsRankingsV1
+      description: |
+        Returns content and its context information (branch, space, publicity)
+        ranked descending by their visits and enriched with content fetched from the backend.
+
+        ### SCIM Filter
+
+        This endpoint accepts the following filter attributes:
+
+        - **groupId**: group id the acting user was/is a member of
+        - **platform**: the platform the activity has been triggered from (ios, android or web)
+        - **spaceId**: space id the content belonged to
+        - **contentType**: the type of the content
+        - **public**: if the content was public at the time of the activity
+
+        Supported operators:
+
+        - `and`
+        - `or`
+        - `eq`
+
+        As an example, a simple SCIM filter could look like this (showing the ranked news and pages assigned to a given
+        space and visited by web browsers):
+
+        ```
+        filter=spaceId eq "5f69df31007f6c57eaaa7a5d" and (contentType eq "news" or contentType eq "page") and platform eq "web"
+        ```
+
+        ### Result grouping
+
+        The results can be grouped to contain more or less information. The following fields can be used:
+
+        - **contentId**
+        - **spaceId**
+        - **branchId**
+        - **contentType**
+        - **public**
+
+        Multiple fields can be combined separated by comma. For example `contentId,spaceId,public`.
+
+        The fields used also decide which entities will be enriched.
+
+        #### Hierarchy
+
+        Some fields have precedence over others. The hierarchy is:
+
+        *contentId* > *spaceId* > all other fields.
+
+        Actual grouping is only done for fields of the same priority/rank. All other fields are "only" included
+        with their most recent value in the dataset.
+
+        Example 1: `contentType,public`. Both have the same priority and happen to have the highest
+        one in the given grouping. So it will actually group by a combination of both.
+
+        Example 2: `contentId,contentType,public`. contentId has a higher priority than the other two, so we will only group by
+        contentId, yet still include the most recent values of "contentType" and "public" for the respective content (within the
+        given timeframe).
+
+        The reason for this behavior is, that some attributes depend on each other. Content can only be in one space. If
+        we would actually group by `contentId,spaceId` (and not just take the most recent value for "spaceId"), we would
+        potentially end up with the same content showing up multiple times if it was moved between spaces in the given time.
+        If it was not moved between spaces, then the grouping is not effective since it will always be the same combination
+        anyway. Therefore, the hierarchy was introduced and behaves as described.
+
+        ### CSV output
+
+        When `format=csv` is specified, the output of the API will be comma-separated text content with
+        a header row to identify the supplied content. The order of the columns is not guaranteed and
+        should always be mapped by their header. Prefer `format=json` wherever possible.
+
+      parameters:
+        - description: interval start date (e.g. 2019-02-16T23:00:00.000Z)
+          in: query
+          name: since
+          schema:
+            type: string
+        - description: interval end date (e.g. 2021-03-10T23:00:00.000Z)
+          in: query
+          name: until
+          schema:
+            type: string
+        - description: client timezone id (e.g. Europe/Berlin)
+          in: query
+          name: timezone
+          schema:
+            type: string
+            default: UTC
+        - description: client language (e.g. de-DE)
+          in: query
+          name: language
+          schema:
+            type: string
+            default: en-US
+        - description: response format (e.g. csv)
+          in: query
+          name: format
+          schema:
+            type: string
+            default: json
+        - description: scim data filter (see endpoint documentation for more examples)
+          in: query
+          name: filter
+          schema:
+            type: string
+        - description: maximum number of results to return
+          in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50000
+            default: 1000
+        - description: enrich the results with metadata
+          in: query
+          name: enrich
+          schema:
+            type: boolean
+            default: true
+        - description: the field and order to sort by. [visits]_[ASC,DESC]
+          in: query
+          name: sort
+          schema:
+            type: string
+            default: visits_DESC
+        - description: result grouping (see endpoint documentation)
+          in: query
+          name: groupBy
+          schema:
+            type: string
+            default: contentId,spaceId,contentType,public
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serve.rankingResponse'
+              example:
+                {
+                  'entities':
+                    {
+                      'branches':
+                        {
+                          '5eb525736ccc6100013917c9':
+                            {
+                              'id': '5eb525736ccc6100013917c9',
+                              'name': 'slugname',
+                              'slug': 'slugid',
+                            },
+                        },
+                      'contents':
+                        {
+                          '5f69df50007f6c57eaaa7a6c':
+                            {
+                              'id': '5f69df50007f6c57eaaa7a6c',
+                              'title': 'StartPage',
+                              'link': '/content/page/5f69df50007f6c57eaaa7a6e',
+                            },
+                          '5f9684509fa14b37be7b43ee':
+                            {
+                              'id': '5f9684509fa14b37be7b43ee',
+                              'title': 'News',
+                              'link': '/content/news/channel/5f9684509fa14b37be7b43ee/articles/0',
+                            },
+                        },
+                      'spaces':
+                        {
+                          '5f69df31007f6c57eaaa7a5d':
+                            { 'id': '5f69df31007f6c57eaaa7a5d', 'name': 'Space' },
+                        },
+                      'contentType':
+                        {
+                          'news': { 'id': 'news', 'icon': 'N', 'title': 'News' },
+                          'page': { 'id': 'page', 'icon': 'n', 'title': 'Pages' },
+                        },
+                    },
+                  'ranking':
+                    [
+                      {
+                        'group':
+                          {
+                            'branchId': '5eb525736ccc6100013917c9',
+                            'contentId': '5f9684509fa14b37be7b43ee',
+                            'contentType': 'news',
+                            'public': false,
+                            'spaceId': '5f69df31007f6c57eaaa7a5d',
+                          },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 1,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                      },
+                      {
+                        'group':
+                          {
+                            'branchId': '5eb525736ccc6100013917c9',
+                            'contentId': '5f69df50007f6c57eaaa7a6c',
+                            'contentType': 'page',
+                            'public': false,
+                            'spaceId': '5f69df31007f6c57eaaa7a5d',
+                          },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 1,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                      },
+                    ],
+                }
+            text/csv:
+              example: |
+                space id,public,space name,content name,content id,content type,registered visitors,registered visits,unregistered visitors,unregistered visits
+                5f69df31007f6c57eaaa7a5d,false,Space,News,5f9684509fa14b37be7b43ee,news,1,1,0,0
+                5f69df31007f6c57eaaa7a5d,false,Space,StartPage,5f69df50007f6c57eaaa7a6c,page,1,1,0,0
+        '400':
+          description: Bad Request - If the user made an invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        '503':
+          description: Service Unavailable - If the data store is not available
+      summary: Content ranking
+      tags:
+        - content
+        - ranking
+  /branch/analytics/posts/rankings:
+    get:
+      operationId: GetBranchAnalyticsPostsRankingsV1
+      description: |
+        Returns stats about views, unique visitors, likes, comments, shared and published posts
+        ranked descending by their visits and enriched with content fetched from the backend.
+
+        ### SCIM Filter
+
+        This endpoint accepts the following filter attributes:
+
+        - **postId**: the id of the target post of that activity
+        - **groupId**: group id the acting user was/is a member of
+        - **platform**: the platform the activity has been triggered from (ios, android or web)
+        - **spaceId**: space id the posts belonged to
+        - **channelId**: channel id the posts belonged to
+        - **public**: if the post was public at the time of the activity
+
+        Supported operators:
+
+        - `and`
+        - `or`
+        - `eq`
+
+        As an example, a simple SCIM filter could look like this (showing the ranked posts visited by mobiles from users
+        assigned to a certain group):
+
+        ```
+        filter=groupId eq "5f69df13f537d14b8374a733" and (platform eq "ios" or platform eq "android")
+        ```
+
+        ### Result grouping
+
+        The results can be grouped to contain more or less information. The following fields can be used:
+
+        - **postId**
+        - **channelId**
+        - **spaceId**
+        - **branchId**
+        - **notificationPush**
+        - **notificationEmail**
+        - **public**
+
+        Multiple fields can be combined separated by comma. For example `postId,channelId,public`.
+
+        The fields used also decide which entities will be enriched.
+
+        #### Hierarchy
+
+        Some fields have precedence over others. The hierarchy is:
+
+        *postId* > *channelId* > *spaceId* > all other fields.
+
+        Actual grouping is only done for fields of the same priority/rank. All other fields are "only" included
+        with their most recent value in the dataset.
+
+        Example 1: `notificationPush,notificationEmail,public`. All three have the same priority and happen to have the highest
+        one in the given grouping. So it will actually group by a combination of all three.
+
+        Example 2: `postId,channelId,public`. PostId has a higher priority than the other two, so we will only group by
+        postId, yet still include the most recent values of "channelId" and "public" for the respective post (within the
+        given timeframe).
+
+        The reason for this behavior is, that some attributes depend on each other. A post can only be in one channel. If
+        we would actually group by `postId,channelId` (and not just take the most recent value for "channelId"), we would
+        potentially end up with the same post showing up multiple times if it was moved between channels in the given time.
+        If it was not moved between channels, then the grouping is not effective since it will always be the same combination
+        anyway. Therefore, the hierarchy was introduced and behaves as described.
+
+        ### CSV output
+
+        When `format=csv` is specified, the output of the API will be comma-separated text content with
+        a header row to identify the supplied content. The order of the columns is not guaranteed and
+        should always be mapped by their header. Prefer `format=json` wherever possible.
+
+      parameters:
+        - description: interval start date (e.g. 2019-02-16T23:00:00.000Z)
+          in: query
+          name: since
+          schema:
+            type: string
+        - description: interval end date (e.g. 2021-03-10T23:00:00.000Z)
+          in: query
+          name: until
+          schema:
+            type: string
+        - description: client timezone id (e.g. Europe/Berlin)
+          in: query
+          name: timezone
+          schema:
+            type: string
+            default: UTC
+        - description: client language (e.g. de-DE)
+          in: query
+          name: language
+          schema:
+            type: string
+            default: en-US
+        - description: response format (e.g. csv)
+          in: query
+          name: format
+          schema:
+            type: string
+            default: json
+        - description: scim data filter (see endpoint documentation for more examples)
+          in: query
+          name: filter
+          schema:
+            type: string
+        - description: maximum number of results to return
+          in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50000
+            default: 1000
+        - description: enrich the results with metadata
+          in: query
+          name: enrich
+          schema:
+            type: boolean
+            default: true
+        - description: the field and order to sort by.
+            [visits,likes,comments,shares]_[ASC,DESC]
+          in: query
+          name: sort
+          schema:
+            type: string
+            default: visits_DESC
+        - description: result grouping (see endpoint documentation)
+          in: query
+          name: groupBy
+          schema:
+            type: string
+            default: postId,channelId,spaceId,branchId,public,notificationEmail,notificationPush
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serve.postRankingResult'
+              example:
+                {
+                  'entities':
+                    {
+                      'branches':
+                        {
+                          '6023a96bbed1831244192df0':
+                            {
+                              'id': '6023a96bbed1831244192df0',
+                              'name': 'slugname',
+                              'slug': 'slugbase',
+                            },
+                        },
+                      'contents':
+                        {
+                          '6023a96bbed1831244192dfa':
+                            {
+                              'id': '6023a96bbed1831244192dfa',
+                              'title': 'Kickstart für Ihre Mitarbeiter-App',
+                            },
+                          '6023a96bbed1831244192dff':
+                            { 'id': '6023a96bbed1831244192dff', 'title': 'Kurzmeldungen' },
+                        },
+                      'posts':
+                        {
+                          '6023a96bbed1831244192dfb':
+                            {
+                              'id': '6023a96bbed1831244192dfb',
+                              'title': 'Willkommen in Ihrer Staffbase Mitarbeiter-App',
+                              'channelID': '6023a96bbed1831244192dfa',
+                              'published': '2021-02-10T09:37:47.635Z',
+                              'created': '2021-02-10T09:37:47.635Z',
+                            },
+                          '6023a96bbed1831244192e00':
+                            {
+                              'id': '6023a96bbed1831244192e00',
+                              'title': 'Test',
+                              'channelID': '6023a96bbed1831244192dff',
+                              'published': '2021-02-10T09:37:47.691Z',
+                              'created': '2021-02-10T09:37:47.691Z',
+                            },
+                          '60319358f1f3a416e758b7c6':
+                            {
+                              'id': '60319358f1f3a416e758b7c6',
+                              'title': ' «Video»  «Video» ',
+                              'channelID': '6023a96bbed1831244192dff',
+                              'published': '2021-02-20T22:55:20.721Z',
+                              'created': '2021-02-20T22:55:20.723Z',
+                            },
+                        },
+                      'spaces':
+                        {
+                          '6023a96bbed1831244192df0':
+                            { 'id': '6023a96bbed1831244192df0', 'name': 'All employees' },
+                        },
+                    },
+                  'ranking':
+                    [
+                      {
+                        'group':
+                          {
+                            'branchId': '6023a96bbed1831244192df0',
+                            'channelId': '6023a96bbed1831244192dff',
+                            'notificationEmail': false,
+                            'notificationPush': false,
+                            'postId': '60319358f1f3a416e758b7c6',
+                            'public': false,
+                            'spaceId': '6023a96bbed1831244192df0',
+                          },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 16,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                        'newPosts': 0,
+                        'comments': 1,
+                        'likes': 9,
+                        'shares': 1,
+                      },
+                      {
+                        'group':
+                          {
+                            'branchId': '6023a96bbed1831244192df0',
+                            'channelId': '6023a96bbed1831244192dfa',
+                            'notificationEmail': true,
+                            'notificationPush': true,
+                            'postId': '6023a96bbed1831244192dfb',
+                            'public': false,
+                            'spaceId': '6023a96bbed1831244192df0',
+                          },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 8,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                        'newPosts': 0,
+                        'comments': 0,
+                        'likes': 0,
+                        'shares': 0,
+                      },
+                      {
+                        'group':
+                          {
+                            'branchId': '6023a96bbed1831244192df0',
+                            'channelId': '6023a96bbed1831244192dff',
+                            'notificationEmail': true,
+                            'notificationPush': true,
+                            'postId': '6023a96bbed1831244192e00',
+                            'public': false,
+                            'spaceId': '6023a96bbed1831244192df0',
+                          },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 3,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                        'newPosts': 0,
+                        'comments': 0,
+                        'likes': 1,
+                        'shares': 0,
+                      },
+                    ],
+                }
+            text/csv:
+              example: |
+                branch id,post id,space id,channel id,notification email,notification push,public,branch name,branch slug,post title,post creation date,post published date,space name,content name,registered visitors,registered visits,unregistered visitors,unregistered visits,newPosts,comments,likes,shares
+                6023a96bbed1831244192df9,60319358f1f3a416e758b7c6,6023a96bbed1831244192df0,6023a96bbed1831244192dff,false,false,false,slugname,slugbase," «Video»  «Video» ",2021-02-20T22:55:20.723Z,2021-02-20T22:55:20.721Z,All employees,Kurzmeldungen,1,16,0,0,0,1,9,1
+                6023a96bbed1831244192df9,6023a96bbed1831244192dfb,6023a96bbed1831244192df0,6023a96bbed1831244192dfa,true,true,false,sts,sts,Willkommen in Ihrer Staffbase Mitarbeiter-App,2021-02-10T09:37:47.635Z,2021-02-10T09:37:47.635Z,All employees,Kickstart für Ihre Mitarbeiter-App,1,8,0,0,0,0,0,0
+                6023a96bbed1831244192df9,6023a96bbed1831244192e00,6023a96bbed1831244192df0,6023a96bbed1831244192dff,true,true,false,sts,sts,Test,2021-02-10T09:37:47.691Z,2021-02-10T09:37:47.691Z,All employees,Kurzmeldungen,1,3,0,0,0,0,1,0
+        '400':
+          description: Bad Request - If the user made an invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        '503':
+          description: Service Unavailable - If the data store is not available
+      summary: Post ranking
+      tags:
+        - post
+        - ranking
+  /branch/analytics/posts/timeseries:
+    get:
+      operationId: GetBranchAnalyticsPostsTimeseriesV1
+      description: |
+        Returns stats about views, unique visitors, likes, comments, shared and published posts
+        grouped in time buckets.
+
+        ### SCIM Filter
+
+        This endpoint accepts the following filter attributes:
+
+        - **postId**: the id of the target post of that activity
+        - **groupId**: group id the acting user was/is a member of
+        - **platform**: the platform the activity has been triggered from (ios, android or web)
+        - **spaceId**: space id the posts belonged to
+        - **channelId**: channel id the posts belonged to
+        - **public**: if the post was public at the time of the activity
+
+        Supported operators:
+
+        - `and`
+        - `or`
+        - `eq`
+
+        As an example, a simple SCIM filter could look like this (showing the web activities of users assigned to a certain
+        group for a single post only):
+
+        ```
+        filter=postId eq "5eb525736ccc6100013917c9" and groupId eq "5f69df13f537d14b8374a733" and platform eq "web"
+        ```
+
+        ### CSV output
+
+        When `format=csv` is specified, the output of the API will be comma-separated text content with
+        a header row to identify the supplied content. The order of the columns is not guaranteed and
+        should always be mapped by their header. Prefer `format=json` wherever possible.
+
+      parameters:
+        - description: grouping type (values year|month|week|day|hour|fixed)
+          in: query
+          name: groupBy
+          required: true
+          schema:
+            type: string
+        - description: interval start date (e.g. 2019-02-16T23:00:00.000Z)
+          in: query
+          name: since
+          schema:
+            type: string
+        - description: interval end date (e.g. 2021-03-10T23:00:00.000Z)
+          in: query
+          name: until
+          schema:
+            type: string
+        - description: client timezone id (e.g. Europe/Berlin)
+          in: query
+          name: timezone
+          schema:
+            type: string
+            default: UTC
+        - description: response format (e.g. csv)
+          in: query
+          name: format
+          schema:
+            type: string
+            default: json
+        - description: scim data filter (see endpoint documentation for more examples)
+          in: query
+          name: filter
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serve.postTimeseriesResult'
+              example:
+                {
+                  'timeseries':
+                    [
+                      {
+                        'group': { 'week': 9, 'year': 2021 },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 19,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                        'newPosts': 0,
+                        'comments': 1,
+                        'likes': 7,
+                        'shares': 0,
+                      },
+                      {
+                        'group': { 'week': 10, 'year': 2021 },
+                        'registeredVisitors': 1,
+                        'registeredVisits': 8,
+                        'unregisteredVisitors': 0,
+                        'unregisteredVisits': 0,
+                        'newPosts': 0,
+                        'comments': 0,
+                        'likes': 3,
+                        'shares': 1,
+                      },
+                    ],
+                }
+            text/csv:
+              example: |
+                year,week,registered visitors,registered visits,unregistered visitors,unregistered visits,newPosts,comments,likes,shares
+                2021,9,1,19,0,0,0,1,7,0
+                2021,10,1,8,0,0,0,0,3,1
+
+        '400':
+          description: Bad Request - If the user made an invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        '503':
+          description: Service Unavailable - If the data store is not available
+
+      summary: Post timeseries
+      tags:
+        - post
+        - timeseries
+  /branch/analytics/v2/users/timeseries:
+    get:
+      description: |
+        Returns stats about total, registered, active (any activity) and engaged (like/comment/share activities) users grouped in time buckets.
+        ### Query Parameters
+
+        This endpoint accepts the following filter attributes in the request query:
+
+        - **groupId**: group the acting user was/is a member of
+        - **platform**: the platform the activity has been triggered from (ios, android or web)
+        - **spaceId**: space the acting user was/is a member of
+        - **creationType**: the type how the acting user was created within the system (mail invitation, import, ...)
+
+        As an example a request could look like this:
+
+        ```bash
+        # filters users that are in the space "64ad3ffb30bc97f358fb5d3a" and in the group "64ad3ff60f3d1f34d6c0b177"
+        /branch/analytics/v2/users/timeseries?spaceId=64ad3ffb30bc97f358fb5d3a&groupId=64ad3ff60f3d1f34d6c0b177
+
+        # filters users which are in space "64ad3fe2486011ba0e6fb6d1" or "64ad3fe9b4a274a106698bde"
+        /branch/analytics/v2/users/timeseries?spaceId=64ad3fe2486011ba0e6fb6d1&spaceId=64ad3fe9b4a274a106698bde
+
+        # filters users which are in space ("64ad3fe2486011ba0e6fb6d1" or "64ad3fe9b4a274a106698bde") and in group ("64ad405fefba4ac513dd620e" or "64ad40655129729b2137acfa") and have the creation type "sso"
+        /branch/analytics/v2/users/timeseries?spaceId=64ad3fe2486011ba0e6fb6d1&spaceId=64ad3fe9b4a274a106698bde&groupId=64ad405fefba4ac513dd620e&groupId=64ad40655129729b2137acfa&creationType=sso
+        ```
+      operationId: GetBranchAnalyticsUsersTimeseriesV2
+      parameters:
+        - description: grouping type (values year|month|week|day|hour)
+          in: query
+          name: groupBy
+          required: true
+          schema:
+            type: string
+        - description: interval start date (e.g. 2019-02-16T23:00:00.000Z)
+          in: query
+          name: since
+          required: true
+          schema:
+            type: string
+        - description: interval end date (e.g. 2021-03-10T23:00:00.000Z)
+          in: query
+          name: until
+          required: true
+          schema:
+            type: string
+        - description: client timezone id (e.g. Europe/Berlin)
+          in: query
+          name: timezone
+          schema:
+            type: string
+        - description: response format
+          in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+        - description: filters activities by platform
+          in: query
+          name: platform
+          schema:
+            type: string
+            enum:
+              - web
+              - ios
+              - android
+        - description: filters users by the creation-type
+          in: query
+          name: creationType
+          schema:
+            type: string
+            enum:
+              - sso
+              - csv
+        - description: filters activities and users by their group memberships (supports
+            multiple groupId query parameters)
+          in: query
+          name: groupId
+          schema:
+            type: string
+        - description: filters activities and users by their space memberships (supports
+            multiple spaceId query parameters)
+          in: query
+          name: spaceId
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serve.userTimeseriesResult'
+              example:
+                {
+                  'timeseries':
+                    [
+                      {
+                        'group': { 'year': 2023, 'month': 6, 'day': 27 },
+                        'totalUsers': 102,
+                        'registeredUsers': 86,
+                        'activeUsers': 50,
+                        'engagedUsers': 39,
+                      },
+                      {
+                        'group': { 'year': 2023, 'month': 6, 'day': 28 },
+                        'totalUsers': 105,
+                        'registeredUsers': 90,
+                        'activeUsers': 32,
+                        'engagedUsers': 30,
+                      },
+                    ],
+                  'total':
+                    {
+                      'totalUsers': 110,
+                      'registeredUsers': 95,
+                      'activeUsers': 52,
+                      'engagedUsers': 40,
+                    },
+                }
+            text/csv:
+              example: |
+                year,month,day,active users,engaged users,total users,registered users
+                2023,6,27,50,39,102,86
+                2023,6,28,32,30,105,90
+      summary: User timeseries
+      tags:
+        - user
+        - timeseries
+  /branch/analytics/users/timeseries:
+    get:
+      deprecated: true
+      operationId: GetBranchAnalyticsUsersTimeseriesV1
+      description: |
+
+        Returns stats about active (any activity) and engaged (like/comment/share activities) users
+        grouped in time buckets.
+        <div class="sb-box sb-box--alert"> Deprecation of User Timeseries (with SCIM) Endpoint
+
+        Beginning of 2024, the User timeseries endpoint in Analytics API will no longer be supported.
+        To ensure a smooth and uninterrupted integration, we strongly recommend switching to our version 2 user-timeseries endpoint. This updated version offers improved functionality, better performance, and future-proofing.
+        Refer to the [User timeseries endpoint](/api/api-analytics/#tag/timeseries/paths/~1branch~1analytics~1v2~1users~1timeseries/get) documentation for instructions on migrating to Version 2 API. If you need assistance, contact our Support team. </div>
+
+        ### SCIM Filter
+
+        This endpoint accepts the following filter attributes:
+
+        - **groupId**: group id the acting user was/is a member of
+        - **platform**: the platform the activity has been triggered from (ios, android or web)
+        - **spaceId**: space id the acting user was/is a member of
+        - **creationType**: the type how the acting user was created within the system (mail invitation, import, ...)
+
+        Supported operators:
+
+        - `and`
+        - `or`
+        - `eq`
+
+        As an example, a complex SCIM filter could look like this:
+
+        ```
+        filter=(spaceId eq "5eb525736ccc6100013917c9" or spaceId eq "5f69df31007f6c57eaaa7a5d") and (contentType eq "chat" or contentType eq "news" or contentType eq "page") and groupId eq "5f69df13f537d14b8374a733" and platform eq "web"
+        ```
+
+        ### CSV output
+
+        When `format=csv` is specified, the output of the API will be comma-separated text content with
+        a header row to identify the supplied content. The order of the columns is not guaranteed and
+        should always be mapped by their header. Prefer `format=json` wherever possible.
+
+      parameters:
+        - description: grouping type (values year|month|week|day|hour|fixed)
+          in: query
+          name: groupBy
+          required: true
+          schema:
+            type: string
+        - description: interval start date (e.g. 2019-02-16T23:00:00.000Z)
+          in: query
+          name: since
+          schema:
+            type: string
+        - description: interval end date (e.g. 2021-03-10T23:00:00.000Z)
+          in: query
+          name: until
+          schema:
+            type: string
+        - description: client timezone id (e.g. Europe/Berlin)
+          in: query
+          name: timezone
+          schema:
+            type: string
+            default: UTC
+        - description: response format (e.g. csv)
+          in: query
+          name: format
+          schema:
+            type: string
+            default: json
+        - description: scim data filter (see endpoint documentation for more examples)
+          in: query
+          name: filter
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/serve.deprecatedUserTimeseriesResult'
+              example:
+                {
+                  'timeseries':
+                    [
+                      { 'activeUsers': 1, 'engagedUsers': 0, 'group': { 'week': 8, 'year': 2021 } },
+                      { 'activeUsers': 1, 'engagedUsers': 1, 'group': { 'week': 9, 'year': 2021 } },
+                      {
+                        'activeUsers': 2,
+                        'engagedUsers': 1,
+                        'group': { 'week': 10, 'year': 2021 },
+                      },
+                    ],
+                  'total': { 'activeUsers': 2, 'engagedUsers': 1 },
+                }
+            text/csv:
+              example: |
+                year,week,active users,engaged users
+                2021,8,1,0
+                2021,9,1,1
+                2021,10,2,1
+        '400':
+          description: Bad Request - If the user made an invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+        '503':
+          description: Service Unavailable - If the data store is not available
+      summary: User timeseries with SCIM
+      tags:
+        - user
+        - timeseries
+
+components:
+  schemas:
+    HTTPError:
+      properties:
+        message:
+          type: string
+      type: object
+    enrich.EnrichedBranch:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+      type: object
+    enrich.EnrichedContent:
+      properties:
+        id:
+          type: string
+        link:
+          type: string
+        nodeType:
+          type: string
+        title:
+          type: string
+      type: object
+    enrich.EnrichedContentType:
+      properties:
+        icon:
+          type: string
+        id:
+          type: string
+        title:
+          type: string
+      type: object
+    enrich.EnrichedEntities:
+      properties:
+        branches:
+          additionalProperties:
+            $ref: '#/components/schemas/enrich.EnrichedBranch'
+          type: object
+        contentType:
+          additionalProperties:
+            $ref: '#/components/schemas/enrich.EnrichedContentType'
+          type: object
+        contents:
+          additionalProperties:
+            $ref: '#/components/schemas/enrich.EnrichedContent'
+          type: object
+        posts:
+          additionalProperties:
+            $ref: '#/components/schemas/enrich.EnrichedPost'
+          type: object
+        spaces:
+          additionalProperties:
+            $ref: '#/components/schemas/enrich.EnrichedSpace'
+          type: object
+      type: object
+    enrich.EnrichedPost:
+      properties:
+        channelID:
+          type: string
+        created:
+          type: string
+        id:
+          type: string
+        published:
+          type: string
+        title:
+          type: string
+      type: object
+    enrich.EnrichedSpace:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      type: object
+    serve.chatResult:
+      properties:
+        timeseries:
+          items:
+            $ref: '#/components/schemas/serve.chatTimeseriesBucket'
+          type: array
+        total:
+          $ref: '#/components/schemas/serve.chatTimeseriesCounts'
+      type: object
+    serve.chatTimeseriesBucket:
+      properties:
+        activeChatUsers:
+          minimum: 0
+          type: integer
+        activeDirectConversations:
+          minimum: 0
+          type: integer
+        activeGroupConversations:
+          minimum: 0
+          type: integer
+        group:
+          $ref: '#/components/schemas/serve.grouping'
+      type: object
+    serve.chatTimeseriesCounts:
+      properties:
+        activeChatUsers:
+          minimum: 0
+          type: integer
+        activeDirectConversations:
+          minimum: 0
+          type: integer
+        activeGroupConversations:
+          minimum: 0
+          type: integer
+      type: object
+    serve.grouping:
+      additionalProperties: true
+      type: object
+    serve.postRankingResult:
+      properties:
+        entities:
+          $ref: '#/components/schemas/enrich.EnrichedEntities'
+        ranking:
+          items:
+            $ref: '#/components/schemas/serve.postResult'
+          type: array
+      type: object
+    serve.postResult:
+      properties:
+        comments:
+          minimum: 0
+          type: integer
+        group:
+          $ref: '#/components/schemas/serve.grouping'
+        likes:
+          minimum: 0
+          type: integer
+        newPosts:
+          minimum: 0
+          type: integer
+        registeredVisitors:
+          minimum: 0
+          type: integer
+        registeredVisits:
+          minimum: 0
+          type: integer
+        shares:
+          minimum: 0
+          type: integer
+        unregisteredVisitors:
+          minimum: 0
+          type: integer
+        unregisteredVisits:
+          minimum: 0
+          type: integer
+      type: object
+    serve.postTimeseriesResult:
+      properties:
+        timeseries:
+          items:
+            $ref: '#/components/schemas/serve.postResult'
+          type: array
+      type: object
+    serve.rankingResponse:
+      properties:
+        entities:
+          $ref: '#/components/schemas/enrich.EnrichedEntities'
+        ranking:
+          items:
+            $ref: '#/components/schemas/serve.rankingResult'
+          type: array
+      type: object
+    serve.rankingResult:
+      properties:
+        group:
+          $ref: '#/components/schemas/serve.grouping'
+        registeredVisitors:
+          type: integer
+        registeredVisits:
+          type: integer
+        unregisteredVisitors:
+          type: integer
+        unregisteredVisits:
+          type: integer
+      type: object
+    serve.deprecatedGroupedUserResult:
+      properties:
+        activeUsers:
+          minimum: 0
+          type: integer
+        engagedUsers:
+          minimum: 0
+          type: integer
+        group:
+          $ref: '#/components/schemas/serve.grouping'
+      type: object
+    serve.deprecatedUserResult:
+      properties:
+        activeUsers:
+          minimum: 0
+          type: integer
+        engagedUsers:
+          minimum: 0
+          type: integer
+      type: object
+    serve.deprecatedUserTimeseriesResult:
+      properties:
+        timeseries:
+          items:
+            $ref: '#/components/schemas/serve.deprecatedGroupedUserResult'
+          type: array
+        total:
+          $ref: '#/components/schemas/serve.deprecatedUserResult'
+      type: object
+    serve.userResult:
+      properties:
+        activeUsers:
+          minimum: 0
+          type: integer
+        engagedUsers:
+          minimum: 0
+          type: integer
+        registeredUsers:
+          minimum: 0
+          type: integer
+        totalUsers:
+          minimum: 0
+          type: integer
+      type: object
+    serve.groupedUserResult:
+      properties:
+        activeUsers:
+          minimum: 0
+          type: integer
+        engagedUsers:
+          minimum: 0
+          type: integer
+        group:
+          $ref: '#/components/schemas/serve.grouping'
+        registeredUsers:
+          minimum: 0
+          type: integer
+        totalUsers:
+          minimum: 0
+          type: integer
+      type: object
+    serve.userTimeseriesResult:
+      properties:
+        timeseries:
+          items:
+            $ref: '#/components/schemas/serve.groupedUserResult'
+          type: array
+        total:
+          $ref: '#/components/schemas/serve.userResult'
+      type: object

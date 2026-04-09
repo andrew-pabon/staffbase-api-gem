@@ -1,0 +1,872 @@
+openapi: 3.0.0
+
+info:
+  title: 'Campaigns API'
+  contact:
+    email: support@staffbase.com
+  description: |
+    The Campaigns API provides methods to create, update, or delete campaigns in your platform. In addition, retrieve a list of campaigns or campaign posts along with their analytics data. Learn more about how [Campaigns are used in the platform](https://support.staffbase.com/hc/en-us/articles/360021092579-Overview-of-Campaigns) in our Support Portal.<br/><br/>To use the Campaigns API, you need to have the feature activated for your organization.
+    All endpoints for the Campaigns API require authentication. Learn more about it [here](https://developers.staffbase.com/authentication/).<br/><br/>__Note__: If you need to update a post associated with a campaign, see [update post](https://developers.staffbase.com/api/api-news/#tag/postspostID/paths/~1posts~1%7BpostID%7D/put) for News API.
+  version: '1.0.0'
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+
+tags:
+  - name: /campaigns
+    description: List, create and modify campaigns
+  - name: /campaigns/references
+    description: List campaign references
+
+paths:
+  /campaigns:
+    get:
+      operationId: ListCampaigns
+      tags:
+        - /campaigns
+      summary: 'List campaigns'
+      description: 'Returns a paginated list of campaigns along with their analytics data.'
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/campaignsLimit'
+        - $ref: '#/components/parameters/campaignsSort'
+        - $ref: '#/components/parameters/range'
+        - $ref: '#/components/parameters/campaignsIncludeStats'
+        - $ref: '#/components/parameters/titleOrGoalQuery'
+        - $ref: '#/components/parameters/withSourceType'
+        - $ref: '#/components/parameters/withSourceId'
+        - $ref: '#/components/parameters/campaignsWithinIds'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignListResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+    post:
+      operationId: CreateCampaign
+      tags:
+        - /campaigns
+      summary: 'Create a campaign'
+      description: 'Creates a new campaign with the data provided and returns the details of the newly created campaign.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignPayloadSchema'
+            examples:
+              create:
+                $ref: '#/components/examples/CampaignPayloadExample'
+      responses:
+        '201':
+          $ref: '#/components/responses/CampaignCreatedResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+  /campaigns/{campaignId}:
+    get:
+      operationId: GetCampaign
+      tags:
+        - /campaigns
+      summary: 'Get a campaign'
+      description: 'Returns an existing campaign based on the campaign ID provided during the request.'
+      parameters:
+        - $ref: '#/components/parameters/campaignId'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: UpdateCampaign
+      tags:
+        - /campaigns
+      summary: 'Update a campaign'
+      description: 'Updates an existing campaign with the data provided in the request and returns the campaign details as a response.'
+      parameters:
+        - $ref: '#/components/parameters/campaignId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignPayloadSchema'
+            examples:
+              update:
+                $ref: '#/components/examples/CampaignPayloadExample'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignUpdatedResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: DeleteCampaign
+      tags:
+        - /campaigns
+      summary: 'Delete a campaign'
+      description: 'Deletes an existing campaign or returns an error if the requested campaign does not exist.'
+      parameters:
+        - $ref: '#/components/parameters/campaignId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /campaigns/{campaignId}/references:
+    get:
+      operationId: ListCampaignReferences
+      tags:
+        - /campaigns/references
+      summary: List campaign references
+      description: Returns a paginated list of campaign references associated with the requested campaign.
+      parameters:
+        - $ref: '#/components/parameters/campaignId'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/referencesLimit'
+        - $ref: '#/components/parameters/referencesSort'
+        - $ref: '#/components/parameters/referencesIncludeStats'
+        - $ref: '#/components/parameters/sourceTypes'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignReferencesListResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      operationId: CreateCampaignReference
+      tags:
+        - /campaigns/references
+      summary: Create campaign reference
+      description: Creates new campaign reference - attaches a content piece to campaign
+      parameters:
+        - $ref: '#/components/parameters/campaignId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReferenceSchema'
+            examples:
+              create:
+                $ref: '#/components/examples/CampaignReferenceCreateExample'
+      responses:
+        '200':
+          $ref: '#/components/responses/CampaignReferenceResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /campaigns/{campaignId}/references/{sourceType}/{sourceId}:
+    delete:
+      operationId: DeleteCampaignReference
+      tags:
+        - /campaigns/references
+      summary: Delete campaign reference
+      description: Removes existing campaign reference - detaches a content piece from campaign
+      parameters:
+        - $ref: '#/components/parameters/campaignId'
+        - name: sourceType
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/sourceType'
+          description: Type of content to detach from campaign
+        - name: sourceId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Id of content to detach from campaign
+
+      responses:
+        '204':
+          description: Content successfully detached
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    campaignId:
+      name: campaignId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The system-generated ID assigned to the campaign during its creation.
+    cursor:
+      in: query
+      name: cursor
+      schema:
+        type: string
+      description: |
+        The cursor displayed for pagination.
+        If a value for the parameter `cursor` is present in the response,
+        a next page is available with the next items listed in it.
+        To get the next page, the value from the current response should be provided as a `cursor` query parameter
+        to the current request. If the value in the response is `not present` or `null`, the paginated list ends.
+    referencesLimit:
+      in: query
+      name: limit
+      schema:
+        type: number
+        default: 100
+        minimum: 0
+        maximum: 100
+      description: The amount of records returned in the list is limited between 1 and 100.
+        If the `limit` is out of the range, the closest limit value (1 or 100) will be used.
+    campaignsLimit:
+      in: query
+      name: limit
+      schema:
+        type: number
+        default: 10
+        minimum: 1
+        maximum: 100
+      description:
+        The amount of records returned in the list is limited between 1 and 20 or 100 depends on
+        `includeStats` param. If the `limit` is out of the range, the closest edge value will be used.
+    campaignsIncludeStats:
+      in: query
+      name: includeStats
+      schema:
+        type: boolean
+        default: true
+      description:
+        Indicates whether or not include campaign stats in the response. If false, `stats` param will be
+        null. Also it influence the limit param. If `includeStats==true`, limit can be within range 1..100, otherwise 1..20.
+    campaignsSort:
+      in: query
+      name: sort
+      schema:
+        type: string
+        enum:
+          - 'created_ASC'
+          - 'created_DESC'
+          - 'title_ASC'
+          - 'title_DESC'
+          - 'startAt_ASC'
+        default: 'title_ASC'
+      description: |
+        The order in which the campaign list is sorted.
+        The sorting can be based on the date of creation or the title of the campaign.
+        The format is: `<created/title>_<ASC/DESC>`. For example, `sort=created_ASC`
+        returns a list sorted in ascending order based on the date of creation of the campaign.
+    range:
+      in: query
+      name: range
+      required: false
+      schema:
+        type: string
+      description: |
+        Filter in SCIM2 format with partial support of this format.
+        For now only comparison clauses like `eq` = "equals", `gt` = "greater than", `ge` = "greater than or equals",
+        `lt` = "less than", `le` = "less than or equals" are supported.
+
+        For Campaigns list supported filter fields are: `startAt` and `endAt`.
+        The value for these fields can be provided in UTC DateTime string representation or long number of milliseconds of Unix epoch.
+
+        __Example 1:__ `range=(startAt ge <startWeek> and startAt le <endWeek>) or (endAt ge <startWeek> and endAt le <endWeek>) or (startAt le <startWeek> and endAt ge <endWeek>)`.
+        Where `<startWeek>` - DateTime value of the beginning of the week, <endWeek> - DateTime value of the end of the week.
+        In this example the DateTime range filter is applied to retrieve all campaigns, which are scheduled for this week, including
+        campaigns which `startAt` is earlier or later of this week, but `endAt` withing this week, and campaigns which `endAt` is earlier or later of this week, but `startAt` withing this week,
+        to show campaigns, which are only partially within requested week. In addition it covers the case when `startAt` is earlier than start of the week and `endAt` is later than the end of the week.
+    titleOrGoalQuery:
+      in: query
+      name: query
+      required: false
+      schema:
+        type: string
+      description: If specified, only campaigns with the given input in the title or goal will be returned.
+    withSourceType:
+      in: query
+      name: withSourceType
+      required: false
+      schema:
+        $ref: '#/components/schemas/sourceType'
+      description: |
+        If specified, only campaign with the specified content type attached will be searched for.
+
+        __Important__: this parameter is not mandatory unless `withSourceId` is specified. They must be either specified both, or neither of them.
+    withSourceId:
+      in: query
+      name: withSourceId
+      required: false
+      schema:
+        type: string
+      description: |
+        If specified, only campaign with the specified source content id (post, external content, etc) attached will be searched for.
+
+        __Important__: this parameter is not mandatory unless `withSourceType` is specified. They must be either specified both, or neither of them.
+
+    campaignsWithinIds:
+      in: query
+      name: withinIds
+      required: false
+      schema:
+        type: string
+      description: |
+        Comma separated list of campaign ids. If specified, only campaigns with the specified ids will be searched for.
+
+        This filter is applied on top (AND condition) of all others. For example, only specified campaigns withing the specified __range__ will be found.
+
+    referencesSort:
+      in: query
+      name: sort
+      schema:
+        type: string
+        enum:
+          - 'created_ASC'
+          - 'created_DESC'
+          - 'updated_ASC'
+          - 'updated_DESC'
+          - 'scheduledFor_ASC'
+          - 'scheduledFor_DESC'
+        default: 'created_DESC'
+      description: |
+        The order in which the campaign list is sorted.
+        The sorting can be based on the date of creation or updation of the campaign references.
+        The format is: `<created/updated>_<DESC>`. For example, `sort=created_DESC`
+        returns a list sorted in descending order based on the date of creation of the campaign.
+
+        When `sort=scheduledFor_ASC` draft references (`scheduledFor = null`) come first in the response. When 
+        `sort=scheduledFor_DESC` applied - drafts come in the end.
+
+    referencesIncludeStats:
+      in: query
+      name: includeStats
+      required: false
+      schema:
+        type: boolean
+        default: true
+      description: Indicates whether or not include stats for each campaign reference in the response.
+    sourceTypes:
+      in: query
+      name: sourceTypes
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - POST
+            - EMAIL
+        default: [POST]
+      description:
+        Comma separated values of references content types attached to the campaign. Available values are `POST` and `EMAIL`.
+        If requested content type is unavailable (for instance `email` feature is not activated), a `FORBIDDEN` error will be thrown.
+
+  examples:
+    CampaignPayloadExample:
+      value:
+        title: Safety rules
+        goal: Make 70% of employees aware about new safety rules.
+        color: '#00A36C'
+        startAt: 2016-07-22T00:00:00.000Z
+        endAt: 2016-11-08T23:59:59.000Z
+    CampaignResponseExample:
+      value:
+        id: 5791e3ffd4c61f21c3df8b93
+        branchId: 5f031fb242ed490657458831
+        title: Safety rules
+        goal: Make 70% of employees aware about new safety rules.
+        color: '#00A36C'
+        authorId: 5f031fb242ed490657458835
+        stats:
+          referencesCount: 0
+          totalVisitsCount: 0
+          totalLikesCount: 0
+          totalCommentsCount: 0
+        startAt: 2016-07-22T00:00:00.000Z
+        endAt: 2016-11-08T23:59:59.000Z
+        createdAt: 2016-07-22T09:14:39.171Z
+        updatedAt: 2016-07-22T09:14:39.171Z
+    CampaignListResponseExample:
+      value:
+        total: 1
+        limit: 10
+        cursor: somecursor
+        data:
+          - id: 5791e3ffd4c61f21c3df8b93
+            branchId: 5f031fb242ed490657458831
+            title: Safety rules
+            goal: Make 70% of employees aware about new safety rules.
+            color: '#00A36C'
+            authorId: 5f031fb242ed490657458835
+            stats:
+              referencesCount: 2
+              totalVisitsCount: 0
+              totalLikesCount: 0
+              totalCommentsCount: 0
+            startAt: 2016-07-22T00:00:00.000Z
+            endAt: 2016-11-08T23:59:59.000Z
+            createdAt: 2016-07-22T09:14:39.171Z
+            updatedAt: 2016-07-22T09:14:39.171Z
+    CampaignReferenceCreateExample:
+      description: Used for creating new reference
+      value:
+        sourceType: POST
+        sourceId: 669153d081585cfe100b3fa3
+    CampaignReferenceListResponseExample:
+      value:
+        total: 4
+        limit: 2
+        data:
+          - id: 604201caa125714562058ae3
+            branchID: 5f031fb242ed490657458831
+            branchId: 5f031fb242ed490657458831
+            campaignId: 602bce34e11096566faf4263
+            sourceId: 5f5f4b40022f8762707f5553
+            sourceType: POST
+            publishedAt: 2020-09-14T10:51:44.681Z
+            scheduledFor: 2020-09-14T10:51:44.681Z
+            stats:
+              visitsCount: 2
+              visitorsCount: 1
+              likesCount: 1
+              commentsCount: 1
+            postData:
+              contents:
+                en_US:
+                  title: the post
+              publishedAt: 2020-09-14T10:51:44.681Z
+              plannedAt: 2020-09-14T10:51:44.681Z
+              spaceId: 5f031fb242ed490657458831
+              channelId: 5f031fb242ed490657458839
+              channelNotificationChannels:
+                - push
+                - email
+              postNotificationChannels:
+                - push
+                - email
+            createdAt: 2016-07-23T09:07:39.171Z
+            updatedAt: 2016-07-23T09:07:39.171Z
+
+          - id: 604201bfa125714562058ae1
+            branchID: 5f031fb242ed490657458831
+            branchId: 5f031fb242ed490657458831
+            campaignId: 602bce34e11096566faf4263
+            sourceId: 5f97c9360814ec23cba6181a
+            sourceType: EMAIL
+            publishedAt: null
+            scheduledFor: 2030-09-14T10:51:44.681Z
+            stats:
+              visitsCount: 0
+              visitorsCount: 0
+              likesCount: 0
+              commentsCount: 0
+            emailData:
+              title: Email title
+              authorId: 67e658a3d3c51fb73906658e
+              type: scheduled
+              scheduledFor: 2030-09-14T10:51:44.681Z
+              sentAt: null
+              thumbnailUrl: https://example.com/foobar.png
+              sender:
+                emailAddress: hi@example.com
+                name: John Doe
+            createdAt: 2016-07-23T09:07:39.171Z
+            updatedAt: 2016-07-23T09:07:39.171Z
+        cursor: eyJzb3J0RmllbGRWYWx1ZSI6MTYxNDkzODU1OTc3NywibGFzdElkIjoiNjA0MjAxYmZhMTI1NzE0NTYyMDU4YWUxIn0=
+    CampaignReferenceResponseExample:
+      value:
+        id: 604201caa125714562058ae3
+        branchID: 5f031fb242ed490657458831
+        branchId: 5f031fb242ed490657458831
+        campaignId: 602bce34e11096566faf4263
+        sourceId: 669153d081585cfe100b3fa3
+        sourceType: POST
+        publishedAt: 2020-09-14T10:51:44.681Z
+        scheduledFor: 2020-09-14T10:51:44.681Z
+        stats:
+          visitsCount: 2
+          visitorsCount: 1
+          likesCount: 1
+          commentsCount: 1
+        postData:
+          contents:
+            en_US:
+              title: the post
+          publishedAt: 2020-09-14T10:51:44.681Z
+          plannedAt: 2020-09-14T10:51:44.681Z
+          spaceId: 5f031fb242ed490657458831
+          channelId: 5f031fb242ed490657458839
+          channelNotificationChannels:
+            - push
+            - email
+          postNotificationChannels:
+            - push
+            - email
+        createdAt: 2016-07-23T09:07:39.171Z
+        updatedAt: 2016-07-23T09:07:39.171Z
+
+  responses:
+    NoToken:
+      description: '__Unauthorized__ - Request not authenticated due to missing, invalid, or expired OAuth token.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: ' This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+    NoPermission:
+      description: |
+        __Forbidden__ - The token used does not have the required permissions to perform this action
+        or the campaign feature is not available for your organization.
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: 'The Campaigns feature is not available for current user role or branch is missing required feature.'
+            type: 'AccessDeniedException'
+    NotFound:
+      description: '__Not Found__ - Specified resource (campaign, content, etc.) does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: "Campaign '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+    NoResponse:
+      description: '__No Content__ - The campaign has been deleted successfully. The response does not contain a body.'
+
+    CampaignListResponse:
+      description: '__OK__ - The response contains a paginated list of campaigns.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CampaignsListResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/CampaignListResponseExample'
+    CampaignCreatedResponse:
+      description: '__Created__ - The response contains the newly created campaign and its details.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CampaignResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/CampaignResponseExample'
+    CampaignUpdatedResponse:
+      description: '__OK__ - The response contains the details of the updated campaign.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CampaignResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/CampaignResponseExample'
+    CampaignResponse:
+      description: '__OK__ - The response contains the requested campaign and its details.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CampaignResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/CampaignResponseExample'
+    CampaignReferencesListResponse:
+      description: '__OK__ - The response contains references associated with the campaign.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CampaignReferencesListResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/CampaignReferenceListResponseExample'
+    CampaignReferenceResponse:
+      description: '__OK__ - The response contains a content piece associated with the campaign.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CampaignReferenceSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/CampaignReferenceResponseExample'
+
+  schemas:
+    sourceType:
+      type: string
+      description: Type of content
+      enum:
+        - POST
+        - EMAIL
+    cursor:
+      type: string
+      description: |
+        The cursor displayed for pagination.
+        If a value for the parameter `cursor` is present in the response,
+        a next page is available with the next items listed in it.
+        To get the next page, the value from the current response should be provided as a `cursor` query parameter
+        to the current request. If the value in the response is `not present` or `null`, the paginated list ends.
+
+    CampaignResponseSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          description: A unique system-generated ID created for the campaign.
+        branchId:
+          type: string
+          description: The ID of the branch in which your organization is created.
+        title:
+          type: string
+          description: The title of the campaign.
+        goal:
+          type: string
+          description: The description of the campaign goal.
+        color:
+          type: string
+          description: The HEX color code.
+        authorId:
+          type: string
+          description: The ID of the creator of the campaign - user id or token id.
+        stats:
+          type: object
+          description: The analytics data based on the campaign performance such as likes, comments, and visits.
+          properties:
+            referencesCount:
+              type: number
+              default: 0
+              description: The analytics data based on the performance of posts such as likes, comments, and visits.
+            totalVisitsCount:
+              type: number
+              default: 0
+              description: The total number of visits to posts associated with the campaign.
+            totalLikesCount:
+              type: number
+              default: 0
+              description: The total number of likes on posts associated with the campaign.
+            totalCommentsCount:
+              type: number
+              default: 0
+              description: The total number of comments on posts associated with the campaign.
+        startAt:
+          type: string
+          description: User defiend start date and time of the campaign. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+        endAt:
+          type: string
+          description: User defiend end date and time of the campaign. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+        createdAt:
+          type: string
+          description: The date and time at which the campaign was created. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+        updatedAt:
+          type: string
+          description: The date and time at which the campaign was updated. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+    CampaignsListResponseSchema:
+      type: object
+      properties:
+        total:
+          type: number
+          description: The total number of campaign records in the response.
+        limit:
+          type: number
+          description: The maximum number of campaign records requested.
+        cursor:
+          $ref: '#/components/schemas/cursor'
+        data:
+          type: array
+          description: List of campaign entries
+          items:
+            $ref: '#/components/schemas/CampaignResponseSchema'
+    CampaignPayloadSchema:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          description: The title of the campaign.
+        goal:
+          type: string
+          description: The description of the campaign goal.
+        color:
+          type: string
+          description: The HEX color code.
+        startAt:
+          type: string
+          description: |
+            Start date and time of the campaign.
+
+            __Constraints__: If `startAt != null` then `endAt` must not be null as well. `startAt < endAt`.
+        endAt:
+          type: string
+          description: |
+            End date and time of the campaign.
+
+            __Constraints__: If `endAt != null` then `startAt` must not be null as well. `startAt < endAt`.
+    CampaignReferencesListResponseSchema:
+      type: object
+      properties:
+        total:
+          type: number
+          description: The total number of campaign posts in the response.
+        limit:
+          type: number
+          description: The maximum number of campaign posts requested.
+        cursor:
+          $ref: '#/components/schemas/cursor'
+        data:
+          type: array
+          description: List of campaign reference entries
+          items:
+            $ref: '#/components/schemas/CampaignReferenceSchema'
+    CampaignReferenceSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          description: A unique system-generated ID created for the campaign.
+        branchId:
+          type: string
+          description: The ID of the branch in which your organization is created.
+        campaignId:
+          type: string
+          description: A unique system-generated ID created for the campaign.
+        sourceId:
+          type: string
+          description: The ID of the post associated with the campaign.
+        sourceType:
+          $ref: '#/components/schemas/sourceType'
+        stats:
+          type: object
+          description: The analytics data based on the performance of posts such as likes, comments, and visits.
+          properties:
+            visitsCount:
+              type: number
+              description: The total number of visits to posts associated with the campaign.
+            visitorsCount:
+              type: number
+              description: The total number of users who visited posts associated with the campaign.
+            likesCount:
+              type: number
+              description: The total number of likes on posts associated with the campaign.
+            commentsCount:
+              type: number
+              description: The total number of comments on posts associated with the campaign.
+        publishedAt:
+          type: string
+          nullable: true
+          description: The date and time at which the content either was or supposed to be published. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+        scheduledFor:
+          type: string
+          nullable: true
+          description: The date and time at which the content supposed to be published. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+
+        postData:
+          type: object
+          nullable: true
+          description: Post details along with its analytics data.
+          properties:
+            contents:
+              type: object
+              description: This contains the locale codes, such as "en_US" or "de_DE" for languages in which the campaign content is available.
+              properties:
+                en_US:
+                  type: object
+                  description: The locale code for English language.
+                  required:
+                    - title
+                  properties:
+                    title:
+                      type: string
+                      description: The title of the post associated with the campaign.
+            publishedAt:
+              type: string
+              description: The date and time at which the post either was or supposed to be published. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+            plannedAt:
+              type: string
+              description: The date and time at which the post was planned to be published. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+            spaceId:
+              type: string
+              description: The ID of the space in which the post was created.
+            channelId:
+              type: string
+              description: The ID of the channel in which the post was created.
+            channelNotificationChannels:
+              type: array
+              description: The types of notifications enabled for the channel.
+              items:
+                enum:
+                  - email
+                  - push
+            postNotificationChannels:
+              type: array
+              description: The types of notifications enabled for the post.
+              items:
+                enum:
+                  - email
+                  - push
+        externalContentData:
+          type: object
+          nullable: true
+          description: External content details
+          properties:
+            title:
+              type: string
+              nullable: false
+              description: Single locale title of the piece of content
+            accountId:
+              type: string
+              nullable: true
+              description: Id of the account where the content supposed to be published
+            status:
+              type: string
+              nullable: false
+              enum:
+                - draft
+                - published
+                - scheduled
+              description: Current status of the content
+            externalUrl:
+              type: string
+              nullable: true
+              description: Url to the published content
+            createdBy:
+              type: string
+              nullable: true
+              description: Creator of the content
+
+        createdAt:
+          type: string
+          description: The date and time at which the post was attached to the campaign. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+        updatedAt:
+          type: string
+          description: The date and time at which the attachment of the post to the campaign was updated. Format - [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)
+    CreateReferenceSchema:
+      type: object
+      properties:
+        sourceType:
+          $ref: '#/components/schemas/sourceType'
+        sourceId:
+          type: string
+          description: The id of the object

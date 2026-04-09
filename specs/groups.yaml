@@ -1,0 +1,823 @@
+openapi: 3.0.0
+info:
+  title: Groups API
+  version: 2026.04.02
+  contact:
+    email: support@staffbase.com
+  description: >
+    This API allows you to create, update, and manage groups within your Staffbase platform. Use this API to define memberships, permissions, and visibility for different user groups. Learn more about how <a href="https://support.staffbase.com/hc/en-us/articles/27820456673554" target="_blank" rel="noopener noreferrer">groups</a> work in the Staffbase platform.
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+        description: The domain of your Staffbase platform.
+tags:
+  - name: 'Groups'
+    description: 'Endpoints for listing and creating groups.'
+  - name: 'Group'
+    description: 'Endpoints for retrieving, updating, or deleting a group.'
+  - name: 'Group Members'
+    description: 'Endpoints for adding, removing, or searching group members.'
+paths:
+  '/groups':
+    post:
+      operationId: CreateGroup
+      summary: Create a group
+      security:
+        - AdministrativeToken: []
+      description: >
+        This endpoint creates a new group on the Staffbase platform. Use this endpoint to define the <a href="https://support.staffbase.com/hc/en-us/articles/360010803979" target="_blank" rel="noopener noreferrer">group type</a>, which is determined by the configuration settings you provide.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Groups
+      requestBody:
+        content:
+          application/vnd.staffbase.accessors.group-create.v2+json:
+            x-staffbase-endpoint-version: v1
+            schema:
+              $ref: '#/components/schemas/GroupCreate'
+            examples:
+              OpenGroup:
+                summary: Create an open group
+                value:
+                  config:
+                    localization:
+                      en_US:
+                        name: 'Bookworms Circle'
+                        description: "Reader's group for everyone who loves reading."
+                    showInOverview: true
+                  accessorIds:
+                    branchAccess: true
+              InternalGroup:
+                summary: Create a manual group
+                value:
+                  config:
+                    localization:
+                      en_US:
+                        name: 'Internal Campaign Project'
+                        description: 'Internal group for the campaign project 2025.'
+                  adminIds:
+                    userIds: ['62dfa87d725db035a9a2278a', '62dfa88282df2631f11a8920']
+                    groupIds: ['69287aa275da924d17ed0e17']
+              ConditionalGroup:
+                summary: Create a conditional group
+                value:
+                  config:
+                    localization:
+                      en_US:
+                        name: 'Berlin Engineering'
+                        description: 'Employees in Engineering located in Berlin.'
+                  externalId: 'conditional-berlin-engineering'
+                  inclusions:
+                    - tags:
+                        - 'profile:location:Berlin'
+                        - 'profile:department:Engineering'
+                  exclusions:
+                    - tags:
+                        - 'profile:role:Intern'
+                  inclusionUserIds: ['62dfa87d725db035a9a2278a', '62dfa88282df2631f11a8920']
+                  exclusionUserIds: ['62dfa87d725db035a9a2278b', '62dfa88282df2631f11a8921']
+      responses:
+        '201':
+          description: Group successfully created.
+          content:
+            application/vnd.staffbase.accessors.group.v3+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/Group'
+              examples:
+                OpenGroupResponse:
+                  summary: Open group created
+                  value:
+                    accessorIds:
+                      branchAccess: true
+                    id: '72dfa87d725db035a9a2278c'
+                    config:
+                      localization:
+                        en_US:
+                          name: 'Bookworms Circle'
+                          description: "Reader's group for everyone who loves reading."
+                      showInOverview: true
+                    type: open
+                    updatedAt: '2024-01-15T10:00:00Z'
+                    creator:
+                      id: '62dfa87d725db035a9a2278a'
+                      type: token
+                InternalGroupResponse:
+                  summary: Manual group created
+                  value:
+                    adminIds:
+                      userIds:
+                        - '62dfa87d725db035a9a2278a'
+                        - '62dfa88282df2631f11a8920'
+                      groupIds:
+                        - '69287aa275da924d17ed0e17'
+                      branchAccess: false
+                    id: '82dfa87d725db035a9a2278d'
+                    config:
+                      localization:
+                        en_US:
+                          name: 'Internal Campaign Project 2025'
+                          description: 'Internal group for the campaign project 2025.'
+                      showInOverview: true
+                    type: internal
+                    updatedAt: '2024-01-15T10:05:00Z'
+                    creator:
+                      id: '62dfa87d725db035a9a2278a'
+                      type: token
+                ConditionalGroupResponse:
+                  summary: Conditional group created
+                  value:
+                    externalId: 'conditional-berlin-engineering'
+                    type: conditional
+                    creator:
+                      id: '62dfa87d725db035a9a2278a'
+                      type: user
+                    updatedAt: '2024-01-15T10:10:00Z'
+                    inclusions:
+                      - tags:
+                          - 'profile:location:Berlin'
+                          - 'profile:department:Engineering'
+                    exclusions:
+                      - tags:
+                          - 'profile:role:Intern'
+                    id: '92dfa87d725db035a9a2278e'
+                    config:
+                      localization:
+                        en_US:
+                          name: 'Berlin Engineering'
+                          description: 'Employees in Engineering located in Berlin.'
+                      showInOverview: true
+                      type: conditional
+                      updatedAt: '2024-01-15T10:10:00Z'
+                      creator:
+                        id: '62dfa87d725db035a9a2278a'
+                        type: user
+
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+    get:
+      operationId: GetGroups
+      summary: List groups
+      security:
+        - AdministrativeToken: []
+      description: This endpoint returns all groups on the Staffbase platform sorted by name.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Groups
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Get a list of groups on the Staffbase platform.
+          content:
+            application/vnd.staffbase.accessors.groups.v2+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/Groups'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+  '/groups/search':
+    get:
+      operationId: SearchGroups
+      summary: Search groups
+      security:
+        - ReadOnlyToken: []
+      description: This endpoint allows to search for groups on the Staffbase platform. You can provide a query or filter by name, type, creator, and permission.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Groups
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Permission'
+        - $ref: '#/components/parameters/CreatorIds'
+      responses:
+        '200':
+          description: Returns a list of groups that match the specified search filters.
+          content:
+            application/vnd.staffbase.accessors.groups-search.v1+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/GroupsSearch'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+  '/groups/{groupId}':
+    delete:
+      operationId: DeleteGroup
+      summary: Delete a group
+      security:
+        - AdministrativeToken: []
+      description: This endpoint deletes a group based on the group identifier. It can be executed by an administrator or group administrator.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Group
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+      responses:
+        '204':
+          description: Group deleted.
+          content:
+            application/vnd.staffbase.accessors.group-delete.v2+json:
+              x-staffbase-endpoint-version: v1
+              schema: {}
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      operationId: GetGroup
+      summary: Get a group
+      security:
+        - AdministrativeToken: []
+      description: This endpoint retrieves the details of a specific group.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Group
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+      responses:
+        '200':
+          description: Group returned.
+          content:
+            application/vnd.staffbase.accessors.group.v3+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: PatchGroup
+      summary: Update a group
+      security:
+        - AdministrativeToken: []
+      description: This endpoint updates a group. Only the fields provided in the request body will be updated. This applies not to the nested fields like the localization. To reset a field, set its value to `null` or leave it empty.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Group
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+      requestBody:
+        content:
+          application/vnd.staffbase.accessors.group-update.v1+json:
+            x-staffbase-endpoint-version: v1
+            schema:
+              $ref: '#/components/schemas/GroupUpdate'
+      responses:
+        '200':
+          description: Group updated.
+          content:
+            application/vnd.staffbase.accessors.group.v3+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/groups/{groupId}/members/search':
+    get:
+      operationId: SearchMembersOfGroup
+      summary: Get members
+      security:
+        - AdministrativeToken: []
+      description: This endpoint returns members of a specific group sorted by their name.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Group Members
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/UserStatus'
+      responses:
+        '200':
+          description: Group members returned.
+          content:
+            application/vnd.staffbase.accessors.group.members-search.v1+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: './userapi.yaml#/components/schemas/UsersSearch'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/groups/{groupId}/members':
+    patch:
+      operationId: PatchMembersOfGroup
+      summary: Update members
+      security:
+        - AdministrativeToken: []
+      description: This endpoint adds or removes members from a group.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Group Members
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+      requestBody:
+        content:
+          application/vnd.staffbase.accessors.group.members-add.v1+json:
+            x-staffbase-endpoint-version: v1
+            schema:
+              $ref: '#/components/schemas/GroupMemberIds'
+            example:
+              userIds: ['62dfa87d725db035a9a2278a', 'jane@examplecompany.com']
+          application/vnd.staffbase.accessors.group.members-remove.v1+json:
+            x-staffbase-endpoint-version: v1
+            schema:
+              $ref: '#/components/schemas/GroupMemberIds'
+            example:
+              userIds: ['62dfa87d725db035a9a2278a', 'jane@examplecompany.com']
+      responses:
+        '204':
+          description: Group members updated.
+          content:
+            application/vnd.staffbase.accessors.group.members-add.v1+json:
+              x-staffbase-endpoint-version: v1
+              schema: {}
+            application/vnd.staffbase.accessors.group.members-remove.v1+json:
+              x-staffbase-endpoint-version: v1
+              schema: {}
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    AdministrativeToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access level in the following format is required:  `Basic {API_Token}`
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+    ReadOnlyToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with read-only or above access level in the following format is required:  `Basic {API_Token}`
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: number
+        default: 100
+        minimum: 1
+        maximum: 500
+      description: 'The maximum number of results to return per page.'
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: 'The unique identifier automatically generated by the Staffbase platform or the external identifier (`externalId`), if it is added for the group.'
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 'Cursor for pagination. Use it to fetch the next or previous page of results. When a cursor is provided, only the `limit` parameter is applied. Changing other parameters affects pagination consistency.'
+    Query:
+      name: query
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Search for a specific group and their name.
+    UserStatus:
+      name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [pending, activated, deactivated, contact]
+      description: 'Filter group members by their user status. The query parameter supports multiple values. For example, `?status=activated&status=pending` returns all members who are either registered on the platform or pending activation.'
+    Type:
+      name: type
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [conditional, internal, open]
+      description: Filter by group type. Learn more about <a href="https://support.staffbase.com/hc/en-us/articles/360010803979-Types-of-User-Groups" target="_blank" rel="noopener noreferrer"> types of user groups</a>.
+    CreatorIds:
+      name: creatorIds
+      in: query
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+      description: Filter groups by creator ID. Only groups owned by the specified ID are returned.
+    Permission:
+      name: permission
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [manage, access]
+        default: manage
+      description: Filter groups by permission level. Use `manage` for groups you can edit or `access` for all groups you can view.
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [created_ASC, created_DESC, updated_DESC, name_ASC, name_DESC, relevance_DESC]
+        default: created_DESC
+      description: Sort groups by a specific field.
+
+  schemas:
+    GroupCreate:
+      type: object
+      description: >
+        The object used to create a new group. The group type is determined by the
+        configuration provided in the request.
+      properties:
+        config:
+          $ref: '#/components/schemas/GroupConfigCreate'
+        externalId:
+          description: Unique identifier from an external system, such as an HR integration.
+          type: string
+        accessorIds:
+          $ref: '#/components/schemas/GroupAccessorIds'
+        adminIds:
+          $ref: '#/components/schemas/AdminIds'
+        inclusions:
+          description: >
+            A list of inclusion conditions that define which users are automatically
+            added to the group. Each condition specifies tags or attributes that users
+            must match to be included. This is only applicable for conditional groups.
+          type: array
+          items:
+            $ref: '#/components/schemas/Conditions'
+        inclusionUserIds:
+          description: >
+            A list of user IDs that are included in the group, regardless
+            of any exclusion or conditional rules. This is only applicable for conditional groups.
+          type: array
+          items:
+            type: string
+        exclusions:
+          description: >
+            A list of user IDs that are explicitly excluded from the group, even if
+            they meet inclusion conditions. This is only applicable for conditional groups.
+          type: array
+          items:
+            $ref: '#/components/schemas/Conditions'
+        exclusionUserIds:
+          description: >
+            A list of user IDs that are explicitly excluded from the group, even if
+            they meet inclusion conditions. This is only applicable for conditional groups.
+          type: array
+          items:
+            type: string
+      required:
+        - config
+
+    GroupUpdate:
+      type: object
+      properties:
+        accessorIds:
+          $ref: '#/components/schemas/GroupAccessorIds'
+        adminIds:
+          $ref: '#/components/schemas/GroupAccessorIds'
+        config:
+          $ref: '#/components/schemas/GroupConfigUpdate'
+        externalId:
+          description: Unique identifier from an external system, such as an HR integration.
+          type: string
+        inclusions:
+          description: >
+            A list of inclusion conditions that define which users are automatically
+            added to the group. Each condition specifies tags or attributes that users
+            must match to be included.
+          type: array
+          items:
+            $ref: '#/components/schemas/Conditions'
+        inclusionUserIds:
+          description: >
+            A list of user IDs that are included in the group, regardless
+            of any exclusion or conditional rules.
+          type: array
+          items:
+            type: string
+        exclusions:
+          description: >
+            A list of user IDs that are explicitly excluded from the group, even if
+            they meet inclusion conditions.
+          type: array
+          items:
+            $ref: '#/components/schemas/Conditions'
+        exclusionUserIds:
+          description: >
+            A list of user IDs that are explicitly excluded from the group, even if
+            they meet inclusion conditions.
+          type: array
+          items:
+            type: string
+
+    Conditions:
+      type: object
+      description: Defines conditions for including or excluding users from a group based on tags.
+      properties:
+        tags:
+          description: List of tags that users must match to be included or excluded.
+          type: array
+          items:
+            type: string
+
+    GroupsSearch:
+      type: object
+      properties:
+        total:
+          description: The total number of groups matching the search.
+          type: integer
+        nextCursor:
+          description: Cursor to get the next data page.
+          type: string
+        prevCursor:
+          description: Cursor to get the previous data page.
+          type: string
+        entries:
+          description: List of searched groups.
+          type: object
+          properties:
+            data:
+              description: List of groups.
+              type: array
+              items:
+                $ref: '#/components/schemas/Group'
+
+    Groups:
+      description: Returns a list of manageable groups.
+      properties:
+        nextCursor:
+          description: Cursor to get the next data page.
+          type: string
+        prevCursor:
+          description: Cursor to get the previous data page.
+          type: string
+        entries:
+          description: List of groups.
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+
+    Group:
+      type: object
+      properties:
+        id:
+          description: Unique identifier of a group.
+          type: string
+        accessorIds:
+          $ref: '#/components/schemas/GroupAccessorIds'
+        adminIds:
+          $ref: '#/components/schemas/GroupAccessorIds'
+        externalId:
+          description: External systems identifier of the group.
+          type: string
+        config:
+          $ref: '#/components/schemas/GroupConfig'
+        type:
+          description: Type of the group. Learn more about <a href="https://support.staffbase.com/hc/en-us/articles/360010803979-Types-of-User-Groups" target="_blank" rel="noopener noreferrer"> types of user groups</a>.
+          type: string
+          enum: [conditional, internal, open]
+        creator:
+          $ref: '#/components/schemas/GroupCreator'
+        updatedAt:
+          description: Timestamp of the last update.
+          type: string
+          format: date-time
+        inclusions:
+          description: List of inclusion conditions.
+          type: array
+          items:
+            $ref: '#/components/schemas/Conditions'
+        inclusionUserIds:
+          description: List of included userIds.
+          type: array
+          items:
+            type: string
+        exclusions:
+          description: List of exclusion conditions.
+          type: array
+          items:
+            $ref: '#/components/schemas/Conditions'
+        exclusionUserIds:
+          description: List of excluded userIds.
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - config
+        - type
+        - updatedAt
+        - creator
+
+    GroupConfigCreate:
+      type: object
+      properties:
+        localization:
+          $ref: '#/components/schemas/Localization'
+        showInOverview:
+          description: Show the group in the My Groups overview page. Set this to `true` for open groups. For other group types, this setting is ignored.
+          type: boolean
+        imageUrl:
+          description: URL to the group image.
+          type: string
+        icon:
+          description: Icon of the group.
+          type: string
+        customIconUrl:
+          description: URL of a custom icon for the group.
+          type: string
+        link:
+          description: URL to the group page.
+          type: string
+      required:
+        - localization
+
+    GroupConfigUpdate:
+      type: object
+      properties:
+        localization:
+          $ref: '#/components/schemas/Localization'
+        showInOverview:
+          description: Show the group in the My Groups overview page.
+          type: boolean
+        imageUrl:
+          description: URL to the group image.
+          type: string
+        icon:
+          description: Icon of the group.
+          type: string
+        customIconUrl:
+          description: URL of a custom icon for the group.
+          type: string
+        link:
+          description: URL to the group page.
+          type: string
+
+    GroupConfig:
+      type: object
+      properties:
+        localization:
+          $ref: '#/components/schemas/Localization'
+        showInOverview:
+          description: Show the group in the My Groups overview page.
+          type: boolean
+        imageUrl:
+          description: URL to the group image.
+          type: string
+        icon:
+          description: Icon of the group.
+          type: string
+        customIconUrl:
+          description: URL of a custom icon for the group.
+          type: string
+        link:
+          description: URL to the group page.
+          type: string
+      required:
+        - showInOverview
+        - localization
+
+    GroupCreator:
+      type: object
+      properties:
+        id:
+          description: Unique identifier of the creator.
+          type: string
+        type:
+          description: Type of the creator.
+          type: string
+          enum: [integration, scim, token, user]
+      required:
+        - type
+
+    GroupAccessorIds:
+      type: object
+      description: The object that holds different types of accessor ids for a group, including user, group, and platform access. Its presence indicates that the group is open. If it is omitted, the group is internal. It is required only for open groups.
+      properties:
+        userIds:
+          description: List of user ids that has access to this group.
+          type: array
+          items:
+            type: string
+        groupIds:
+          description: List of group ids that has access to this group.
+          type: array
+          items:
+            type: string
+        branchAccess:
+          description: Shows whether all users on the platform have access to this group.
+          type: boolean
+    GroupMemberIds:
+      description: >
+        Defines the users or groups that are members of this group.
+      properties:
+        userIds:
+          description: List of user identifiers for members who have access to the group. Each identifier can be either the system-generated unique user ID or an <a href="https://support.staffbase.com/hc/en-us/articles/360020766759" target="_blank" rel="noopener noreferrer">external identifier</a>.
+          type: array
+          items:
+            type: string
+
+    AdminIds:
+      description: >
+        Defines the users or groups that have administrative rights to manage this group. Administrators can modify group settings and membership.
+      properties:
+        userIds:
+          description: List of user ids that are administrators of this group.
+          type: array
+          items:
+            type: string
+        groupIds:
+          description: List of group ids that are administrators of this group.
+          type: array
+          items:
+            type: string
+
+    Localization:
+      type: object
+      description: The object that holds different localization values for a group. Refer to the <a href="https://developers.staffbase.com/references/languages-and-locale-codes" target="_blank" rel="noopener noreferrer">localization documentation</a> for the list of supported locales.
+      additionalProperties:
+        type: object
+        properties:
+          name:
+            description: Name of the group.
+            type: string
+          description:
+            description: Description of the group.
+            type: string
+        required:
+          - name
+
+  responses:
+    NotFound:
+      description: This occurs when the requested resource cannot be found.
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: Group could not be found.
+            type: NotFoundException
+    NoToken:
+      description: This occurs when a valid authentication token is missing.
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: This endpoint requires authentication.
+            type: NotLoggedInException
+    NoPermission:
+      description: This occurs when the provided token does not have permission to perform the action.
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: Access to entity is restricted. You are trying to perform an operation that exceeds the access level.
+            type: AccessDeniedException

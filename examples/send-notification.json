@@ -1,0 +1,15 @@
+{
+  "recipients": {
+    "accessorIds": [
+      "group_all_employees",
+      "user_123"
+    ]
+  },
+  "content": {
+    "en_US": {
+      "title": "System Maintenance Tonight",
+      "body": "Planned maintenance starts at 10:00 PM ET. Some services may be temporarily unavailable."
+    }
+  },
+  "link": "/news/system-maintenance-tonight"
+}

@@ -1,0 +1,765 @@
+openapi: 3.1.0
+info:
+  contact:
+    email: support@staffbase.com
+  title: File Management API
+  description: |
+    <br/><br/> The File Management API provides methods to create, update, or delete collections in your platform. In addition, it allows to manage files within a collections. Learn more about how [collections are used in the platform](https://support.staffbase.com/hc/en-us/articles/18566030385170-Using-Collections).<br/><br/>To use the File Management API, you need to have the feature activated for your organization.
+  version: 1.0.0
+  license:
+    url: http://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+    description: The domain of your Staffbase platform.
+
+tags:
+  - name: Collections
+    description: List, create, and modify collections.
+  - name: Files
+    description: Managing files within the File Manager.
+
+paths:
+  /medialibrary/collections:
+    post:
+      operationId: createCollection
+      tags:
+        - Collections
+      summary: Create a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint creates a new collection when you provide a unique name and optional user or group IDs. The specified users or groups are granted permissions to manage or view the collection, depending on whether the provided IDs are intended for management or viewing access.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaLibraryCreationDto'
+      responses:
+        '200':
+          description: __OK__ - The response contains the newly created collection. The token ID is automatically added to the list of adminIds and accessorIds to allow the token to further manage the collection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibraryDto'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+    get:
+      operationId: listCollections
+      tags:
+        - Collections
+      summary: List collections
+      security:
+        - EditorialToken: []
+      description: This endpoint lists all collections that the provided API token has access to.
+      parameters:
+        - $ref: '#/components/parameters/fileLimit'
+        - $ref: '#/components/parameters/fileCursor'
+        - $ref: '#/components/parameters/sortBy'
+      responses:
+        '200':
+          description: __OK__ - The response contains a list of collections.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibrariesDto'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/collections/{collectionId}:
+    delete:
+      operationId: deleteCollection
+      tags:
+        - Collections
+      summary: Delete a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint deletes a collection from the platform based on the provided collection ID. The provided API token must have admin access to the collection.
+      parameters:
+        - $ref: '#/components/parameters/collectionId'
+      responses:
+        '204':
+          description: __No Content__ - The collection is successfully deleted and the status code is returned without a payload.
+        '404':
+          $ref: '#/components/responses/MediaCollectionNotFound'
+
+    put:
+      operationId: updateCollection
+      tags:
+        - Collections
+      summary: Update a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint updates the details of a collection, such as name, who can manage or view the collection based on the provided collection ID. The provided API token must have admin access to the collection.
+      parameters:
+        - $ref: '#/components/parameters/collectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaLibraryUpdateDto'
+      responses:
+        '200':
+          description: __OK__ - The collection is updated with specified details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibraryDto'
+        '404':
+          $ref: '#/components/responses/MediaCollectionNotFound'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+    get:
+      operationId: getCollection
+      tags:
+        - Collections
+      summary: Get a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint retrieves a collection based on the provided collection ID. The token must have access to the collection.
+      parameters:
+        - $ref: '#/components/parameters/collectionId'
+      responses:
+        '200':
+          description: __OK__ - Returns the collection with its details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibraryDto'
+        '404':
+          $ref: '#/components/responses/MediaCollectionNotFound'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/collections/{collectionId}/entries:
+    post:
+      operationId: addFilesToCollection
+      tags:
+        - Collections
+      summary: Add files to a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint adds one or more files to a collection. The provided API token must have admin access to the collection.
+      parameters:
+        - $ref: '#/components/parameters/collectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaLibraryEntriesDto'
+      responses:
+        '200':
+          description: __OK__ - The specified files are added to the collection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibraryEntriesResponseDto'
+        '404':
+          $ref: '#/components/responses/MediaCollectionNotFound'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+    get:
+      operationId: listFilesInCollection
+      tags:
+        - Collections
+      summary: List files from a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint retrieves the list of files in a collection based on the provided collection ID.
+      parameters:
+        - $ref: '#/components/parameters/collectionId'
+        - $ref: '#/components/parameters/fileLimit'
+        - $ref: '#/components/parameters/fileCursor'
+        - $ref: '#/components/parameters/sortBy'
+      responses:
+        '200':
+          description: __OK__ - Returns a list of files in the collection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibraryEntriesQueryDto'
+        '404':
+          $ref: '#/components/responses/MediaCollectionNotFound'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/collections/{collectionId}/entries/delete:
+    post:
+      operationId: removeFilesFromCollection
+      tags:
+        - Collections
+      summary: Remove files from a collection
+      security:
+        - EditorialToken: []
+      description: This endpoint removes files from a collection. The files are only removed from the collection and not the platform. The provided API token must have admin access to the collection.
+      parameters:
+        - $ref: '#/components/parameters/collectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaLibraryEntriesDto'
+      responses:
+        '204':
+          description: __No Content__ - The specified files are removed from the collection and the status code is returned without a payload.
+        '404':
+          $ref: '#/components/responses/MediaCollectionNotFound'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/collections/all:
+    get:
+      operationId: listAllCollections
+      tags:
+        - Collections
+      summary: List all collections
+      security:
+        - AdministrativeToken: []
+      description: This endpoint lists all collections created in your platform. The provided API token must have admin access to your platform otherwise it will only show the token's collections.
+      parameters:
+        - $ref: '#/components/parameters/fileLimit'
+        - $ref: '#/components/parameters/fileCursor'
+        - $ref: '#/components/parameters/sortBy'
+      responses:
+        '200':
+          description: __OK__ -  The response contains a list of all collections in the platform.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibrariesDto'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/entries:
+    post:
+      operationId: searchFiles
+      tags:
+        - Files
+      summary: Search files
+      security:
+        - EditorialToken: []
+      description: This endpoint searches for files in the token's File Manager based on the file type.
+      parameters:
+        - $ref: '#/components/parameters/q'
+        - $ref: '#/components/parameters/fileLimit'
+        - $ref: '#/components/parameters/fileCursor'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaLibrarySearchRequestDto'
+      responses:
+        '200':
+          description: __OK__ - Returns the file details based on the search query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibrarySearchResultDto'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/entries/all:
+    post:
+      operationId: searchAllFiles
+      tags:
+        - Files
+      summary: Search all files
+      security:
+        - AdministrativeToken: []
+      description: This endpoint searches all the files in the File Manager of all users in the platform. The provided API token must have admin access to your platform otherwise it will only show the token's collections.
+      parameters:
+        - $ref: '#/components/parameters/q'
+        - $ref: '#/components/parameters/fileLimit'
+        - $ref: '#/components/parameters/fileCursor'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaLibrarySearchRequestDto'
+      responses:
+        '200':
+          description: __OK__ - Returns all files in the platfrom-wide File Manager based on the search query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaLibrarySearchResultDto'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+  /medialibrary/entries/{mediumId}:
+    put:
+      operationId: addFile
+      tags:
+        - Files
+      summary: Add a file
+      security:
+        - EditorialToken: []
+      description: This endpoint adds an already uploaded file to the File Manager associated with the provided API token.
+      parameters:
+        - $ref: '#/components/parameters/mediumId'
+      responses:
+        '204':
+          description: __No Content__ - The file is successfully added to the File Manager and the status code is returned without a payload.
+        '404':
+          $ref: '#/components/responses/MediumNotFound'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+components:
+  securitySchemes:
+    AdministrativeToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access level in the following format is required:  `Basic {API_Token}`
+        [Learn more ](https://developers.staffbase.com/concepts/authentication/).
+    EditorialToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with editorial access level in the following format is required:  `Basic {API_Token}`
+        [Learn more ](https://developers.staffbase.com/concepts/authentication/).
+
+  parameters:
+    fileLimit:
+      name: limit
+      in: query
+      description: The maximum number of results to be returned.
+      example: 10
+      schema:
+        type: integer
+        default: 10
+        maximum: 500
+    fileCursor:
+      name: cursor
+      in: query
+      description: |
+        The parameter used for displaying pagination.
+        If a `cursor` value is present in the response,
+        it indicates that additional pages of data are available.
+        To retrieve the next page of results, pass the current response's cursor value as a query parameter in your subsequent request. If the cursor is absent or `null`, there are no further pages.
+      example: NjYzMjUwNDdhZmZmNDA3Y2I0MzRiNzIw__dHJ1ZQ==
+      schema:
+        type: string
+    sortBy:
+      name: sortBy
+      in: query
+      description: |
+        This specifies the criterion and order for sorting the results.  The sorting is based on the date of creation or the name of the collection. 
+        For example, `dateAddedAsc` sorts the list in ascending order by the creation date, while `collectionNameDesc` sorts it in descending order by the name of the collection.
+      schema:
+        type: string
+        default: dateAddedAsc
+        enum:
+          [
+            dateAddedAsc,
+            dateAddedDesc,
+            dateModifiedAsc,
+            dateModifiedDesc,
+            collectionNameAsc,
+            collectionNameDesc,
+          ]
+    collectionId:
+      name: collectionId
+      in: path
+      required: true
+      description: The unique identifier of the collection.
+      schema:
+        type: string
+    q:
+      name: q
+      in: query
+      description: The query used to search for a file.
+      schema:
+        type: string
+    mediumId:
+      name: mediumId
+      in: path
+      required: true
+      description: The unique identifier of the file. This ID is returned in the response when a file is uploaded using the [Media API](/api/api-media/).
+      schema:
+        type: string
+
+  responses:
+    NoToken:
+      description: '__Unauthorized__ - This occurs when a valid token is missing.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: 'This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+    MediaCollectionNotFound:
+      description: '__Not Found__ - This occurs when the requested collection does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: "Collection '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+    MediumNotFound:
+      description: '__Not Found__ - This occurs when the requested file does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40410
+            statusCode: 404
+            message: " File '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+
+  schemas:
+    MediaLibraryCreationDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The name of the collection.
+          example: Collection name
+        adminIds:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+            example: 5d1374030a09a29cde85b581
+          nullable: true
+          description: Array of users or groups IDs that can manage the collection.
+        accessorIds:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          nullable: true
+          description: Array of users or groups IDs that can view the collection.
+          example: ['630629596ae70e075a76db43', '640b192178ed6c27b6626a8b']
+      required:
+        - name
+
+    MediaLibraryDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: ObjectID
+          description: The unique identifier of the collection.
+          example: 66c2e6092618424b722b5d16
+        name:
+          type: string
+          nullable: true
+          description: The name of the collection.
+          example: Collection name
+        accessorIds:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          description: Array of users or groups IDs that can view the collection.
+          example:
+            ['630629596ae70e075a76db43', '640b192178ed6c27b6626a8b', '65fab76b2676d333af0566a2']
+        adminIds:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          description: Array of users or groups IDs that can manage the collection.
+          example: ['5d1374030a09a29cde85b581', '65fab76b2676d333af0566a2']
+        mediumCount:
+          type: integer
+          description: The number of files in the collection.
+        createdAt:
+          type: string
+          format: date-time
+          description: The date and time in ISO format.
+        updatedAt:
+          type: string
+          format: date-time
+          description: The date and time in ISO format.
+
+    MediaLibraryEntriesDto:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          description: Array of file IDs.
+          example: ['665ee36c003a6276ea691c14', '665ee36c3a489631c75193be']
+      required:
+        - entries
+
+    MediaLibraryEntriesResponseDto:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          description: Array of file IDs.
+          example: ['665ee36c003a6276ea691c14', '665ee36c3a489631c75193be']
+
+    MediaLibraryEntriesQueryDto:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaLibraryEntryDto'
+          description: Array of files available in the collection.
+        cursor:
+          $ref: '#/components/parameters/fileCursor'
+        total:
+          type: integer
+          description: The total number of files available to fetch.
+          example: 16
+        limit:
+          type: integer
+          description: The total number of files returned in the current batch.
+          example: 10
+
+    MediaLibraryUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The name of the collection.
+        accessorIds:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          description: Array of users or groups IDs that can view the collection.
+          example: ['630629596ae70e075a76db43', '640b192178ed6c27b6626a8b']
+        adminIds:
+          type: array
+          items:
+            type: string
+            format: ObjectID
+            description: The unique identifier of the object.
+          description: Array of users or groups IDs that can manage the collection.
+          example: ['630629596ae70e075a76db43', '640b192178ed6c27b6626a8b']
+      required:
+        - name
+        - accessorIds
+        - adminIds
+
+    MediaLibrariesDto:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaLibraryDto'
+          description: Array of collections and their details.
+        cursor:
+          $ref: '#/components/parameters/fileCursor'
+        limit:
+          $ref: '#/components/parameters/fileLimit'
+        total:
+          type: integer
+          description: The total number of entries available to fetch.
+          example: 16
+
+    MediaLibrarySearchRequestDto:
+      type: object
+      properties:
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterRequestDto'
+          nullable: true
+          description: Array of filter objects.
+        sortBy:
+          type: string
+          nullable: true
+          description: This specifies the criterion and order for sorting the results. The sorting is based on the date of creation or the name of the file. For example, `dateAddedAsc` sorts the list in ascending order by the creation date, while `nameDesc` sorts it in descending order by the name of the file.
+          default: dateAddedAsc
+          enum:
+            - dateAddedAsc
+            - dateAddedDesc
+            - nameAsc
+            - nameDesc
+            - dateModifiedAsc
+            - dateModifiedDesc
+            - sizeAsc
+            - sizeDesc
+            - referenceCountAsc
+            - referenceCountDesc
+            - relevanceAsc
+            - relevanceDesc
+
+    MediaLibrarySearchResultDto:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaLibraryEntryDto'
+          description: The entries fetched.
+        cursor:
+          $ref: '#/components/parameters/fileCursor'
+        total:
+          type: integer
+          description: Total number of entries available to fetch.
+          example: 16
+
+    MediaLibraryEntryDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: ObjectID
+          description: The unique identifier of the object.
+          example: 66c2e6092618424b722b5d16
+        created:
+          type: string
+          format: date-time
+          description: The date and time in ISO format.
+        createdBy:
+          $ref: '#/components/schemas/UserDto'
+        mimeType:
+          type: string
+          nullable: true
+          description: The mime type.
+          example: image/png
+        type:
+          type: string
+          description: The file type.
+          example: image
+        original:
+          $ref: '#/components/schemas/Original'
+        fileName:
+          type: string
+          description: The file name.
+          example: profilepic.png
+        fileExtension:
+          type: string
+          nullable: true
+          description: The file extension.
+          example: png
+        referenceCount:
+          type: integer
+          description: The number of places where this file is used.
+        playbackUrl:
+          type: string
+          nullable: true
+          description: The URL to play the file, in case of video.
+          example: https://your_app/api/media/secure/external/v2/image/upload/665ee36c3a489631c75193be.jpg
+        duration:
+          type: number
+          format: float
+          nullable: true
+          description: The duration of the file, in case of video.
+        thumbnail:
+          $ref: '#/components/schemas/Thumbnail'
+
+    UserDto:
+      type: object
+      nullable: true
+      description: The user who uploaded the file.
+      properties:
+        id:
+          type: string
+          format: ObjectID
+          description: The unique identifier of the object.
+          example: 630629596ae70e075a76db43
+        firstName:
+          type: string
+          nullable: true
+          description: The user first name.
+          example: Jerry
+        lastName:
+          type: string
+          nullable: true
+          description: The user last name.
+          example: Johnson
+
+    Thumbnail:
+      type: object
+      nullable: true
+      description: The thumbnail of the file.
+      properties:
+        url:
+          type: string
+          description: The URL of the thumbnail.
+        width:
+          type: integer
+          description: The width of the thumbnail.
+        height:
+          type: integer
+          description: The height of the thumbnail.
+
+    Original:
+      type: object
+      example:
+        size: 3956
+        height: 3956
+        width: 238
+        url: 'https://your_app/api/media/secure/external/v2/image/upload/665ee36c3a489631c75193be.jpg'
+      description: The original file object.
+      properties:
+        size:
+          type: integer
+          description: The file size of the image.
+          example: 3956
+        height:
+          type: integer
+          nullable: true
+          description: The height of the image.
+          example: 3956
+        width:
+          type: integer
+          nullable: true
+          description: The width of the image.
+          example: 238
+        url:
+          type: string
+          description: The URL of the resource.
+          example: 'https://your_app/api/media/secure/external/v2/image/upload/665ee36c3a489631c75193be.jpg'
+
+    FilterRequestDto:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+            - fileTypeCategory
+        values:
+          type: array
+          description: The type of file to filter for.
+          items:
+            type: string
+            enum:
+              - text
+              - presentation
+              - image
+              - video
+              - pdf
+              - audio
+              - other
+      required:
+        - id
+        - values

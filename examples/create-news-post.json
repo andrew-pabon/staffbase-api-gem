@@ -1,0 +1,15 @@
+{
+  "externalID": "launch-announcement-2026-04-09",
+  "contents": {
+    "en_US": {
+      "title": "Welcome to the New Employee Hub",
+      "teaser": "We’re excited to launch a faster, cleaner home for company news and resources.",
+      "content": "<p>Today we are launching the new Employee Hub. It brings together company news, key resources, and important updates in one place.</p><p>Please explore the new experience and share your feedback.</p>",
+      "image": "https://cdn.example.com/images/employee-hub-launch.jpg"
+    }
+  },
+  "notificationChannels": [
+    "email",
+    "push"
+  ]
+}

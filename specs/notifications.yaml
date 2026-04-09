@@ -1,0 +1,583 @@
+openapi: 3.1.0
+info:
+  contact:
+    email: support@staffbase.com
+  title: 'Notifications API'
+  version: '1.0.0'
+  description: >
+    <br>
+    Send notifications to specific users or groups to alert them when new content is available on their App or Intranet via push notifications and the Notification Center.
+    <div class="sb-box sb-box--note">Using the Notifications API, users cannot be notified via email notifications but only via push notifications and the Notification Center.</div>
+
+    <div class="sb-box sb-box--alert">Send notifications responsibly, as users cannot deactivate the notification in their own notification settings. Users can only deactivate mobile push notifications for posts, comments, and chat. </div>
+
+  # description:
+  #   This OpenApi v3 file describes the endpoints of our Notifications API. It can be used to send notifications to specific users or groups via the Staffbase app.
+  #   <br> <br>
+  #   The Staffbase API is available under the URL [https://exampleapp.staffbase.com/api/](https://exampleapp.staffbase.com/api/). For sending requests to the resources described here add the desired resource to the end of this base path, e.g. the absolute URI for the /notifications-resource will be [https://exampleapp.staffbase.com/api/notifications/](https://exampleapp.staffbase.com/api/notifications/).
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+    description: The domain of your Staffbase platform.
+security:
+  - Editorial: []
+  - InstallationAuth: []
+tags:
+  - name: Notifications
+    description: Send notifications to specific users or groups
+paths:
+  /branch/notifications:
+    post:
+      summary: 'Send a notification'
+      description: 'This endpoint creates a new notification and sends it to the specified users or user groups through the defined channels.'
+      operationId: sendAccessorsNotification
+      tags:
+        - Notifications
+      security:
+        - Editorial: []
+      requestBody:
+        $ref: '#/components/requestBodies/CreateAccessorsNotificationPayload'
+      responses:
+        '201':
+          $ref: '#/components/responses/NotificationCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+  /installations/{installationId}/notifications:
+    post:
+      summary: 'Send a plugin notification'
+      description: 'This endpoint creates a notification and sends it to the specified users or user groups, who have access to the given plugin instance, using the defined channels.'
+      operationId: sendInstallationNotification
+      tags:
+        - Notifications
+      security:
+        - InstallationAuth: []
+      parameters:
+        - name: installationId
+          in: path
+          description: 'The identifier of the plugin instance for which the notification should be created.'
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: '#/components/requestBodies/CreateInstallationNotificationPayload'
+      responses:
+        '201':
+          $ref: '#/components/responses/NotificationCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+  /notifications:
+    post:
+      deprecated: true
+      operationId: CreateNotification
+      tags:
+        - Notifications
+      summary: 'Send notifications'
+      security:
+        - Editorial: []
+      description: |
+        This endpoint sends notifications to alert users about content available on their App or Intranet.
+
+        You can send notifications for any Staffbase plugin content. If you want to send notifications for your custom plugins, contact Staffbase Support or your Customer Success Manager for more information. <br/>
+
+        <div class="sb-box sb-box--alert">
+          <p>This endpoint is deprecated and will be removed by the end of 2025. Use the following enpoints instead:</p>
+          <ul style="list-style: disc">
+            <li>To notify specific users or user groups, use the <a href="/api/api-notification/#tag/Notifications/operation/sendAccessorsNotification">Send a notification</a> endpoint.</li>
+            <li>To notify specific users or user groups of a given plugin instance, use the <a href="/api/api-notification/#tag/Notifications/operation/sendInstallationNotification">Send a plugin notification</a> endpoint. This is particularly useful for plugin developers who want to notify the audience of a plugin instance.</li>
+          </ul>
+        </div>
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeprecatedCreateNotificationRequestBody'
+            examples:
+              create:
+                $ref: '#/components/examples/DeprecatedCreateNotificationPayload'
+      responses:
+        '200':
+          $ref: '#/components/responses/DeprecatedReturnNotification'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    InstallationAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        To authenticate, use the following `Authorization` header format:  `Basic {Token}`
+
+        The `{Token}` is the installation token, which is composed as follows:
+        `installations/{staffbaseInstallationID}:{secret}`
+
+        The token string must be Base64-encoded before it is included in the header.
+        To get your plugin secret, contact Staffbase Support.
+    Editorial:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with a minimum editorial access level in the following format is required:
+         <br> `Basic {API_Token}`
+         <br> [Learn more](https://developers.staffbase.com/concepts/authentication/).
+         to determine the IDs of app contents.
+
+  examples:
+    CreateNotificationAllFieldsExample:
+      summary: 'Create a new notification with all fields.'
+      description: 'Create a new notification with the specified content, channels, icon, image and link.'
+      value:
+        accessorIds:
+          - '5f880996b96e564265e8e852'
+        channels:
+          - 'notificationCenter'
+          - 'push'
+        content:
+          en_US:
+            text: 'Custom notification text.'
+          de_DE:
+            text: 'Benutzerdefinierter Benachrichtigungstext.'
+        icon:
+          en_US:
+            type: 'font'
+            char: 'n'
+          de_DE:
+            type: 'font'
+            char: 'n'
+        image:
+          en_US:
+            type: 'image'
+            href: 'https://example.com/image_en.png'
+            width: 600
+            height: 400
+          de_DE:
+            type: 'image'
+            href: 'https://example.com/image_de.png'
+            width: 600
+            height: 400
+        link: '/content/page/58d29169e4b013dab75a444a'
+    CreateNotificationContentOnlyExample:
+      summary: 'Create notification with content only.'
+      description: 'Create a notification with content. Channels, icon and image are not specified, so the notification will be sent with default configuration.'
+      value:
+        accessorIds:
+          - '5f880996b96e564265e8e852'
+        content:
+          en_US:
+            text: 'Custom notification text.'
+          de_DE:
+            text: 'Benutzerdefinierter Benachrichtigungstext.'
+    CreateNotificationWithIconAndImageExample:
+      summary: 'Create notification with icon and image.'
+      description:
+        'Create a notification with content, icon and image. Channels and link are not specified, so the notification will be sent with default configuration.
+        English icon uses the default Staffbase icon font, while German icon uses Sans-Serif font.'
+      value:
+        accessorIds:
+          - '5f880996b96e564265e8e852'
+        content:
+          en_US:
+            text: 'Custom notification text.'
+          de_DE:
+            text: 'Benutzerdefinierter Benachrichtigungstext.'
+        icon:
+          en_US:
+            type: 'font'
+            char: 'r'
+          de_DE:
+            type: 'font'
+            fontFamily: 'Sans-Serif'
+            char: '§'
+        image:
+          en_US:
+            type: 'image'
+            href: 'https://example.com/image_en.png'
+            width: 600
+            height: 400
+          de_DE:
+            type: 'image'
+            href: 'https://example.com/image_de.png'
+            width: 600
+            height: 400
+    CreateNotificationWithLinkExample:
+      summary: 'Create notification with link.'
+      description: 'Create a notification with content and link. Channels, icon and image are not specified, so the notification will be sent with default configuration.'
+      value:
+        accessorIds:
+          - '5f880996b96e564265e8e852'
+        content:
+          en_US:
+            text: 'Custom notification text.'
+          de_DE:
+            text: 'Benutzerdefinierter Benachrichtigungstext.'
+        link: '/content/page/58d29169e4b013dab75a444a'
+    CreateNotificationWithChannelsExample:
+      summary: 'Create notification with channels.'
+      description: 'Create a notification with content and channels. The notification will be sent only to the specified channels. Icon, image and link are not specified, so the notification will be sent with default configuration.'
+      value:
+        accessorIds:
+          - '5f880996b96e564265e8e852'
+        channels:
+          - 'notificationCenter'
+          - 'push'
+        content:
+          en_US:
+            text: 'Custom notification text.'
+          de_DE:
+            text: 'Benutzerdefinierter Benachrichtigungstext.'
+
+    DeprecatedCreateNotificationPayload:
+      value:
+        {
+          'recipients': { 'accessorIds': ['5bc5d9f3ccd66674cad763e9'] },
+          'content': { 'en_US': { 'title': 'Look here!' }, 'de_DE': { 'title': 'Schau hier!' } },
+          'link': '/content/page/58d29169e4b013dab75a444a',
+        }
+
+  requestBodies:
+    CreateInstallationNotificationPayload:
+      description: The payload to create a new plugin installation notification.
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateInstallationNotification'
+          examples:
+            all_fields:
+              $ref: '#/components/examples/CreateNotificationAllFieldsExample'
+            content_only:
+              $ref: '#/components/examples/CreateNotificationContentOnlyExample'
+            icon_and_image:
+              $ref: '#/components/examples/CreateNotificationWithIconAndImageExample'
+            with_link:
+              $ref: '#/components/examples/CreateNotificationWithLinkExample'
+            with_channels:
+              $ref: '#/components/examples/CreateNotificationWithChannelsExample'
+
+    CreateAccessorsNotificationPayload:
+      description: The payload to create a new notification.
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateAccessorsNotification'
+          examples:
+            all_fields:
+              $ref: '#/components/examples/CreateNotificationAllFieldsExample'
+            content_only:
+              $ref: '#/components/examples/CreateNotificationContentOnlyExample'
+            icon_and_image:
+              $ref: '#/components/examples/CreateNotificationWithIconAndImageExample'
+            with_link:
+              $ref: '#/components/examples/CreateNotificationWithLinkExample'
+            with_channels:
+              $ref: '#/components/examples/CreateNotificationWithChannelsExample'
+
+  responses:
+    BadRequest:
+      description: '__Bad Request__ - This occurs when a parameter is invalid.'
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: 'Parameter <parameter name> is required.'
+            type: 'MissingParameterException'
+
+    NoToken:
+      description: '__Unauthorized__ - This occurs when a valid token is missing.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: 'This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+
+    NoPermission:
+      description: __Forbidden__ - This occurs when the token used does not have the required permissions to perform this action.
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: Access is restricted. You are trying to perform an operation that exceeds the access level.
+            type: 'AccessDeniedException'
+
+    TooManyRequests:
+      description: '__Too Many Requests__ - This occurs when the rate limit is exceeded.'
+      content:
+        application/json:
+          example:
+            identifier: 42903
+            statusCode: 429
+            message: 'Too many requests'
+            type: 'TooManyRequestsException'
+
+    DeprecatedReturnNotification:
+      description: __OK__ - The response contains the created notification along with its content, link, and the list of recipient IDs.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateNotification'
+          example:
+            {
+              'id': '5bd069aa2158f0f32594fee1',
+              'recipients': { 'accessorIds': ['5bc5d9f3ccd66674cad763e9'] },
+              'content':
+                { 'en_US': { 'title': 'Look here!' }, 'de_DE': { 'title': 'Schau hier!' } },
+              'link': '/content/page/58d29169e4b013dab75a444a',
+              'type': 'generic',
+              'channels': ['push', 'notificationCenter'],
+              'createdAt': '2020-10-24T12:46:34.792Z',
+            }
+
+    NotificationCreated:
+      description: Returns the identifier of the created notification.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              notificationId:
+                type: string
+                description: The identifier of the created notification.
+          example: { 'notificationId': '5bd069aa2158f0f32594fee1' }
+
+  schemas:
+    CreateInstallationNotification:
+      type: object
+      properties:
+        accessorIds:
+          description: |
+            The identifiers of the users or user groups who need to receive the notification. If the branch identifier is specified, the notification will be sent to all users of your platform who have access to the installation.
+            If accessor identifiers are specified, only those users who have access to the installation will receive the notification.
+            The accessorIds can be one of the following:
+            <ul style="list-style: disc">
+              <li>A user id</li>
+              <li>A group id</li>
+              <li>A users external id</li>
+              <li>The branch id</li>
+            </ul>
+          type: array
+          items:
+            type: string
+          example: ['5bc5d9f3ccd66674cad763e9']
+        channels:
+          $ref: '#/components/schemas/ChannelsPayload'
+        content:
+          $ref: '#/components/schemas/ContentPayload'
+        icon:
+          $ref: '#/components/schemas/IconPayload'
+        image:
+          $ref: '#/components/schemas/ImagePayload'
+        link:
+          $ref: '#/components/schemas/LinkPayload'
+      required:
+        - accessorIds
+        - content
+
+    ChannelsPayload:
+      description: The channels to which the notification should be sent. The channels are used to determine the type of notification. If no channels are specified, the notification will be sent to all available channels.
+      type: array
+      items:
+        type: string
+        enum:
+          - notificationCenter
+          - push
+      example: ['notificationCenter', 'push']
+
+    ContentPayload:
+      description: The object that contains the localization strings.
+      type: object
+      additionalProperties:
+        description: The locale code that contains the text for the respective locale. For example en_US contains the text for the respective locale.
+        type: object
+        properties:
+          text:
+            description: The custom notification text.
+            type: string
+        example: { 'text': 'Custom notification text.' }
+
+    IconPayload:
+      description: The icon that should be displayed in the notification. This is optional. If not specified, no icon will be displayed in the notification.
+      type: object
+      additionalProperties:
+        description: The locale code that contains the icon for the respective locale. For example en_US contains the icon for English locale.
+        oneOf:
+          - $ref: '#/components/schemas/FontIcon'
+          - $ref: '#/components/schemas/Image'
+        discriminator:
+          propertyName: type
+          mapping:
+            font: '#/components/schemas/FontIcon'
+            image: '#/components/schemas/Image'
+
+    ImagePayload:
+      description: The image that should be displayed in the notification. This is optional and can be used to provide a custom image for the notification. If not specified, the default image for the installation will be used.
+      type: object
+      additionalProperties:
+        description: The locale code that contains the icon for the respective locale. For example en_US contains the icon for English locale.
+        oneOf:
+          - $ref: '#/components/schemas/FontIcon'
+          - $ref: '#/components/schemas/Image'
+        discriminator:
+          propertyName: type
+          mapping:
+            font: '#/components/schemas/FontIcon'
+            image: '#/components/schemas/Image'
+
+    LinkPayload:
+      description: The path to the content associated with the notification. The link can be absolute or relative.
+      type: string
+      example: '/content/page/58d29169e4b013dab75a444a'
+
+    CreateAccessorsNotification:
+      type: object
+      properties:
+        accessorIds:
+          description: |
+            The identifiers of the users or user groups who need to receive the notification. If the branch identifier is specified, the notification will be sent to all users of your platform.
+            This can be one of the following:
+            <ul style="list-style: disc">
+              <li>A user id</li>
+              <li>A group id</li>
+              <li>A users external id</li>
+              <li>The branch id</li>
+            </ul>
+          type: array
+          items:
+            type: string
+          example: ['5bc5d9f3ccd66674cad763e9']
+        channels:
+          $ref: '#/components/schemas/ChannelsPayload'
+        content:
+          $ref: '#/components/schemas/ContentPayload'
+        icon:
+          $ref: '#/components/schemas/IconPayload'
+        image:
+          $ref: '#/components/schemas/ImagePayload'
+        link:
+          $ref: '#/components/schemas/LinkPayload'
+      required:
+        - accessorIds
+        - content
+
+    FontIcon:
+      type: object
+      properties:
+        type:
+          description: The type of the image. For font icons, this should always be 'font'. For images, this should always be 'image'.
+          type: string
+          enum: ['font']
+        fontFamily:
+          description: The font family that should be used for the icon. If not specified, the <a target="_blank" href="https://support.staffbase.com/hc/en-us/articles/360021949820-Icons-in-the-App">default Staffbase icon font </a> will be used.
+          type: string
+        char:
+          description: The character that should be used for the icon.
+          type: string
+      required:
+        - type
+        - char
+      example: { 'type': 'font', 'fontFamily': 'Sans-Serif', 'char': '§' }
+
+    Image:
+      type: object
+      properties:
+        type:
+          description: The type of the image. For font icons, this should always be 'font'. For images, this should always be 'image'.
+          type: string
+          enum: ['image']
+        href:
+          description: The URL of the image that should be used for the notification.
+          type: string
+        width:
+          description: |
+            The width of the image in pixels.
+            This meta information is currently not used.
+          type: integer
+        height:
+          description: |
+            The height of the image in pixels.
+            This meta information is currently not used.
+          type: integer
+      required:
+        - type
+        - href
+      example:
+        { 'type': 'image', 'href': 'https://example.com/icon.png', 'width': 24, 'height': 24 }
+
+    CreateNotification:
+      type: object
+      deprecated: true
+      properties:
+        id:
+          description: A unique system-generated ID created for the notification.
+          type: string
+        link:
+          description: The path of the content for which the notification was sent.
+          type: string
+        type:
+          description: The type of notification generated. In this case, via the Notification API.
+          type: string
+        channels:
+          description: The channels through which the users are notified.
+          type: array
+          items:
+            enum:
+              - push
+              - notificationCenter
+        createdAt:
+          description: The timestamp indicating when the notification was generated, formatted according to the [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) standard.
+          type: string
+
+    DeprecatedCreateNotificationRequestBody:
+      type: object
+      deprecated: true
+      properties:
+        recipients:
+          description: The object that contains the details of the notification recipients.
+          type: object
+          properties:
+            accessorIds:
+              description: The identifier of the users or user groups who need to receive the notification.
+              type: array
+              items:
+                type: string
+
+        content:
+          description: The object that contains the localization strings.
+          type: object
+          additionalProperties:
+            description: The locale code that contains the title in respective language. For example `en_US` contains the title in English language.
+            type: object
+            properties:
+              title:
+                description: The custom notification text.
+                type: string
+            example:
+              en_US: { 'title': 'Custom notification text.' }
+        link:
+          description: The path of the content for which the notification needs to be sent.
+          type: string

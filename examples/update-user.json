@@ -1,0 +1,18 @@
+{
+  "firstName": "Andrew",
+  "lastName": "Pabon",
+  "department": "Customer Onboarding and Professional Services",
+  "location": "Hoboken",
+  "position": "Senior Manager",
+  "phoneNumber": "+1-555-010-9999",
+  "profile": {
+    "region": "North America",
+    "office": "NYC Metro",
+    "costCenter": "PS-100"
+  },
+  "status": "activated",
+  "tags": [
+    "manager",
+    "north-america"
+  ]
+}

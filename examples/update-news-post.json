@@ -1,0 +1,12 @@
+{
+  "id": "post_abc123",
+  "externalID": "launch-announcement-2026-04-09",
+  "contents": {
+    "en_US": {
+      "title": "Welcome to the New Employee Hub",
+      "teaser": "The new hub is now live with news, tools, and resources in one place.",
+      "content": "<p>The new Employee Hub is now live. Visit the homepage to find updates, quick links, and team resources.</p><p>We will continue improving the experience over the coming weeks.</p>",
+      "image": "https://cdn.example.com/images/employee-hub-launch-v2.jpg"
+    }
+  }
+}

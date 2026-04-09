@@ -1,0 +1,6 @@
+{
+  "urls": [
+    "https://app.staffbase.com/api/media/abc123/raw",
+    "https://app.staffbase.com/api/media/def456/raw"
+  ]
+}

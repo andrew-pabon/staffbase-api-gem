@@ -1,0 +1,555 @@
+openapi: 3.1.0
+info:
+  title: 'Search Settings API'
+  version: '1.0.0'
+  description: <br>
+    The Search Settings API allows you to customize the search results page in your Intranet. You can enable or disable sections, change the order of display and customize the integrations section.
+    Learn more about the [search results page](https://support.staffbase.com/hc/en-us/articles/25485448871186-Overview-of-the-Redesigned-Search-Results-Page).
+  contact:
+    email: support@staffbase.com
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+        description: The domain of your Staffbase platform.
+security:
+  - ApiToken: []
+tags:
+  - name: Settings
+    description: Operations related to the settings of the redesigned search results page.
+  - name: Sections
+    description: Operations related to the settings of the sections on the redesigned search results page.
+paths:
+  /search/settings:
+    get:
+      tags:
+        - Settings
+      summary: Get search settings
+      operationId: getSearchSettings
+      description: 'This endpoint returns the settings for the redesigned search results page.'
+      responses:
+        '200':
+          description: __OK__ - Returns the current search settings.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Settings'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+    delete:
+      tags:
+        - Settings
+      summary: Delete search settings
+      operationId: deleteSearchSettings
+      description: "This endpoint deletes the custom search settings entry, reverting the search's behavior to the default."
+      responses:
+        '204':
+          description: 'The search settings entry is successfully deleted and the status code is returned without a payload.'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+  /search/settings/internal-sections/{sectionId}:
+    put:
+      tags:
+        - Sections
+      summary: 'Update internal sections'
+      operationId: updateInternalSection
+      description: 'This endpoint updates the settings for a specific internal section.'
+      parameters:
+        - name: sectionId
+          in: path
+          description: 'The ID of the integration section.'
+          required: true
+          schema:
+            type: string
+            enum:
+              - news
+              - pages
+              - people
+              - forms
+              - events
+              - files
+              - apps
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInternalSection'
+            examples:
+              update:
+                $ref: '#/components/examples/UpdateInternalSectionPayload'
+      responses:
+        '200':
+          description: __OK__ - The search settings entry is updated.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Section'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /search/settings/integration-sections/{sectionId}:
+    put:
+      tags:
+        - Sections
+      summary: 'Update integration sections'
+      operationId: updateIntegrationSection
+      description: 'This endpoint updates the settings for a specific integration section.'
+      parameters:
+        - name: sectionId
+          in: path
+          description: 'The ID of the integration section.'
+          required: true
+          schema:
+            type: string
+          example: 'ms365'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateIntegrationSection'
+            examples:
+              update:
+                $ref: '#/components/examples/UpdateIntegrationSectionPayload'
+      responses:
+        '200':
+          description: __OK__ - The search settings entry is updated.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Section'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /search/settings/general:
+    put:
+      tags:
+        - Settings
+      summary: 'Update general settings'
+      operationId: UpdateSearchSettings
+      description: 'This endpoint updates the general search settings, including localization strings, search flyout visibility, and the search redirect URL.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GeneralSettingsDto'
+        required: true
+      responses:
+        '200':
+          description: 'OK'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/GeneralSettingsDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+components:
+  securitySchemes:
+    ApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access level in the following format is required:  `Basic {API_Token}`
+        [Learn more ](https://developers.staffbase.com/concepts/authentication/).
+  examples:
+    UpdateInternalSectionPayload:
+      value:
+        title:
+          de_DE: 'Name des Titels'
+          en_US: 'Title name'
+        enabled: true
+        displayType: 'standard'
+        datePrefix: 'updated'
+        iconUrl: 'https://some-url.here/icons/news.svg'
+        pageSize: 10
+        orderId: 1
+        sortingOptions:
+          - key: 'relevance'
+            asc: false
+            title:
+              de_DE: 'Relevanz'
+              en_US: 'Relevance'
+          - key: 'recent'
+            asc: true
+            title:
+              de_DE: 'Neueste zuerst'
+              en_US: 'Most recent'
+
+    UpdateIntegrationSectionPayload:
+      value:
+        title:
+          de_DE: 'Name des Titels'
+          en_US: 'Title name'
+        enabled: true
+        displayType: 'standard'
+        datePrefix: 'updated'
+        integration: 'ms365'
+        pageSize: 10
+        orderId: 1
+        customData:
+          someKey: 'someValue'
+
+  responses:
+    BadRequest:
+      description: '__Bad Request__ - This occurs when a parameter is invalid.'
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: 'Parameter <parameter name> is required.'
+            type: 'MissingParameterException'
+
+    NoToken:
+      description: '__Unauthorized__ - This occurs when a valid token is missing.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: 'This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+
+    NoPermission:
+      description: '__Forbidden__ - This occurs when the used token has not the required permissions to perform this action.'
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: 'Access is restricted. You are trying to perform an operation that exceeds the access level.'
+            type: 'AccessDeniedException'
+
+    NotFound:
+      description: '__Not Found__ - This occurs when a resource could not be found.'
+      content:
+        application/json:
+          example:
+            identifier: 404
+            statusCode: 404
+            message: 'This endpoint requires authentication.'
+            type: 'NotFoundException'
+
+  schemas:
+    UpdateSection:
+      description: 'The settings for the section on the search results page to be updated.'
+      type: object
+      properties:
+        enabled:
+          description: 'Indicates whether the section is enabled.'
+          type: boolean
+          example: true
+        title:
+          description: 'The localizations for the section.'
+          type: object
+          example:
+            de_DE:
+              title: 'Nachrichten'
+            en_US:
+              title: 'News'
+        displayType:
+          description: 'The display type for the section.'
+          type: string
+          enum: ['standard', 'people']
+        metaTypes:
+          description: 'The meta types for the section.'
+          type: array
+          items:
+            type: string
+          example:
+            - 'post'
+            - 'installation'
+        filters:
+          description: 'The filters available for the section.'
+          type: object
+          example:
+            type:
+              - 'news'
+              - 'post'
+            category:
+              - 'company'
+              - 'product'
+        iconUrl:
+          description: 'The URL for the icon of the section.'
+          type: string
+          example: 'https://some-url.here/icons/news.svg'
+        pageSize:
+          description: 'The page size for the section.'
+          type: integer
+          example: 10
+        sortingOptions:
+          description: 'The sorting options for the section.'
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                enum: ['relevance', 'recent', 'creation', 'alphabetical', 'published']
+              asc:
+                type: boolean
+        orderId:
+          description: 'The order ID for the section.'
+          type: integer
+          example: 1
+        datePrefix:
+          description: 'The date prefix for the section. Only used for the `standard` displayType.'
+          type: string
+          enum: ['created', 'updated', 'published', 'uploaded']
+
+    GeneralSettingsDto:
+      description: 'The general search settings include title localization strings, flyout visibility options, and the search redirect URL.'
+      type: 'object'
+      properties:
+        localizations:
+          description: 'The localization strings for the search settings.'
+          type: object
+          example:
+            de_DE:
+              title: 'Suchen'
+            en_US:
+              title: 'Search'
+        showFlyout:
+          description: 'Indicates whether the flyout panel is shown when a keyword is entered in the search.'
+          type: 'boolean'
+        redirectUrl:
+          description: 'The URL to redirect searches when a user enters a keyword. For example, you can use this to redirect searches to a different search engine.'
+          type: 'string'
+          example: 'https://some-url.here/search?q={query}'
+        redirectUrlMobile:
+          description: 'The URL to redirect searches when a user enters a keyword on mobile devices. If not specified, defaults to the same value as redirectUrl. For example, you can use this to redirect mobile searches to a mobile-optimized search engine.'
+          type: 'string'
+          example: 'https://mobile.some-url.here/search?q={query}'
+
+    UpdateInternalSection:
+      description: 'The settings for the internal section on the search results page to be updated.'
+      type: object
+      required:
+        - enabled
+        - title
+        - displayType
+        - pageSize
+        - iconUrl
+        - datePrefix
+        - orderId
+        - sortingOptions
+      properties:
+        enabled:
+          description: 'Indicates whether the section is enabled.'
+          type: boolean
+          example: true
+        title:
+          description: 'The localization strings for the title of the section.'
+          type: object
+          example:
+            de_DE: 'Name des Titels'
+            en_US: 'Title name'
+        displayType:
+          description: 'The display type for the section.'
+          type: string
+          enum: ['standard', 'people']
+        pageSize:
+          description: 'The page size for the section.'
+          type: integer
+          example: 10
+        iconUrl:
+          description: 'The URL for icon of the section. Note: The `iconUrl` cannot be changed for internal sections.'
+          type: string
+          example: 'https://some-url.here/icons/news.svg'
+        datePrefix:
+          description: 'The date prefix for the section. Only used for the `standard` displayType.'
+          type: string
+          enum: ['created', 'updated', 'published', 'uploaded']
+        orderId:
+          description: 'The order in which the section is displayed in the search results page.'
+          type: integer
+          example: 1
+        sortingOptions:
+          description: 'The sorting options for the section.'
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                enum: ['relevance', 'recent', 'creation', 'alphabetical', 'published']
+              asc:
+                type: boolean
+              title:
+                type: object
+                example:
+                  de_DE: 'Name der Sortieroption'
+                  en_US: 'Name of the sorting option'
+          example:
+            - key: 'relevance'
+              asc: false
+              title:
+                de_DE: 'Relevanz'
+                en_US: 'Relevance'
+            - key: 'recent'
+              asc: true
+              title:
+                de_DE: 'Neueste zuerst'
+                en_US: 'Most recent'
+
+    UpdateIntegrationSection:
+      description: 'The settings for the integration section on the search results page to be updated.'
+      type: object
+      properties:
+        enabled:
+          description: 'Indicates whether the section is enabled.'
+          type: boolean
+          example: true
+        title:
+          description: 'The localization strings for the title of the section.'
+          type: object
+          example:
+            de_DE: 'Name des Titels'
+            en_US: 'Title name'
+        displayType:
+          description: 'The display type for the section.'
+          type: string
+          enum: ['standard', 'people']
+        iconUrl:
+          description: 'The URL for icon of the section.'
+          type: string
+          example: 'https://some-url.here/icons/news.svg'
+        pageSize:
+          description: 'The page size for the section.'
+          type: integer
+          example: 10
+        orderId:
+          description: 'The order in which the section is displayed in the search results page.'
+          type: integer
+          example: 1
+        datePrefix:
+          description: 'The date prefix for the section. Only used for the `standard` displayType.'
+          type: string
+          enum: ['created', 'updated', 'published', 'uploaded']
+        integration:
+          description: 'The integration for the section, used for authentication.'
+          type: string
+          example: 'ms365'
+        customData:
+          description: 'The custom data holds additional data required for further customization of Microsoft 365 and ServiceNow integrations. For Microsoft 365 integrations, you can include a comma-separated list of SharePoint site IDs `siteIds` to restrict searches to those specific sites. For the ServiceNow integration, you can add a string of knowledge base system IDs `kb` to be included in the search requests sent to ServiceNow, or you can specify a knowledge URL to serve as a prefix for any links displayed on the search results page. '
+          type: object
+
+    Settings:
+      type: object
+      description: 'Represents the search settings.'
+      properties:
+        branchId:
+          description: 'The unique identifier of your platform.'
+          type: string
+          example: '61b9dceff3251a50a1c15eb5'
+        general:
+          $ref: '#/components/schemas/GeneralSettingsDto'
+        internalSections:
+          description: 'The list of sections in the search results page.'
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+        integrationSections:
+          description: 'The list of integration sections in the search results page.'
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+
+    Section:
+      description: 'The settings for the section on the search results page.'
+      type: object
+      properties:
+        id:
+          description: 'The unique identifier of the section.'
+          type: string
+          example: 'news'
+        enabled:
+          description: 'Indicates whether the section is enabled.'
+          type: boolean
+          example: true
+        searchable:
+          description: 'Indicates whether the section is searchable.'
+          type: 'boolean'
+        title:
+          description: 'The localized title of this section.'
+          type: object
+          example:
+            de_DE: 'Nachrichten'
+            en_US: 'News'
+        displayType:
+          description: 'The display type for the section.'
+          type: string
+          example: 'standard'
+          enum: ['standard', 'people']
+        filters:
+          description: 'The filters for the section.'
+          type: object
+          example:
+            type:
+              - 'news'
+              - 'post'
+            category:
+              - 'company'
+              - 'product'
+        iconUrl:
+          description: 'The URL for the icon of the section.'
+          type: string
+          example: 'https://some-url.here/icons/news.svg'
+        pageSize:
+          description: 'The page size for the section.'
+          type: integer
+          example: 10
+        sortingOptions:
+          description: 'The sorting options for the section.'
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                enum: ['relevance', 'recent', 'creation', 'alphabetical', 'published']
+              asc:
+                type: boolean
+        orderId:
+          description: 'The order in which the section is displayed in the search results page.'
+          type: integer
+          example: 1
+        datePrefix:
+          description: 'The date prefix for the section. Only used for the `standard` displayType.'
+          type: string
+          enum: ['created', 'updated', 'published', 'uploaded']
+        integration:
+          description: 'The integration ID for the section, used for authentication. Only used for integration sections.'
+          type: string
+          example: 'ms365'

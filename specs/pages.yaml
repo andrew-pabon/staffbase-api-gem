@@ -1,0 +1,540 @@
+openapi: 3.1.0
+info:
+  title: Pages API
+  description: |
+    The Pages API provides methods to create, retrieve, update, and delete pages. Learn more about [how pages are used in the platform](https://support.staffbase.com/hc/en-us/articles/360028990112-Pages-for-Static-Content).
+  version: 1.0.0
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+  contact:
+    email: support@staffbase.com
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+    description: The domain of your Staffbase platform.
+security:
+  - API_Token: []
+tags:
+  - name: Pages
+    description: List, create, and modify pages.
+paths:
+  /pages:
+    get:
+      operationId: GetPages
+      tags:
+        - Pages
+      summary: 'Get pages'
+      description: 'This endpoint returns a list of pages with their content.'
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/cursor'
+        - in: query
+          name: orderBy
+          schema:
+            type: string
+            enum:
+              - CREATED_ASC
+              - CREATED_DESC
+              - PUBLISHED_ASC
+              - PUBLISHED_DESC
+              - UPDATED_ASC
+              - UPDATED_DESC
+              - TITLE_ASC
+              - TITLE_DESC
+              - PRIORITY_ASC
+              - PRIORITY_DESC
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - DRAFT
+              - PUBLISHED
+        - in: query
+          name: spaceIds
+          schema:
+            type: string
+          description: The comma-separated list of space identifiers from which you want to retrieve pages.
+
+      responses:
+        '200':
+          $ref: '#/components/responses/PageListResponse'
+    post:
+      operationId: CreatePage
+      tags:
+        - Pages
+      summary: 'Create page'
+      description: 'This endpoint creates a new page within the specified space. You need to provide the content for the page and the `spaceId` in the request body.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePagePayloadSchema'
+      responses:
+        '200':
+          $ref: '#/components/responses/PageResponse'
+  /pages/{pageId}:
+    get:
+      operationId: GetPage
+      tags:
+        - Pages
+      summary: 'Get page'
+      description: 'This endpoint returns the content and details of a page based on the `pageId`.'
+      parameters:
+        - $ref: '#/components/parameters/pageId'
+      responses:
+        '200':
+          $ref: '#/components/responses/PageResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: UpdatePage
+      tags:
+        - Pages
+      summary: 'Update Page'
+      description: 'This endpoint updates the content and other details of the page based on the `pageId`. You need to provide the updated content in the request body.'
+      parameters:
+        - $ref: '#/components/parameters/pageId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PagePayloadSchema'
+      responses:
+        '200':
+          $ref: '#/components/responses/PageResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: DeletePage
+      tags:
+        - Pages
+      summary: 'Delete page'
+      description: 'This endpoint deletes the page based on the `pageId`.'
+      parameters:
+        - $ref: '#/components/parameters/pageId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /pages/sync:
+    get:
+      operationId: SearchUpdates
+      tags:
+        - Pages
+      summary: 'Search latest page updates'
+      description: |
+        This endpoint retrieves pages updated or deleted within the last 60 days. 
+        You can use a cursor value to specify the starting point for fetching updated pages.
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/cursor'
+        - in: query
+          name: includeDelete
+          description: The search includes deleted pages within the last 60 days when the parameter is set to `true`.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          $ref: '#/components/responses/PageSyncResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    API_Token:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access to the pages or spaces is required. The format is:
+         <br> `Basic {API_Token}`
+         <br> [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  parameters:
+    pageId:
+      name: pageId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the page.
+    cursor:
+      in: query
+      name: cursor
+      schema:
+        type: string
+      description: |
+        The cursor displayed for pagination.
+        If a value for the parameter `cursor` is present in the response,
+        a next page is available with the next items listed in it.
+        To get the next page, the value from the current response should be provided as a `cursor` query parameter
+        to the current request. If the value in the response is `not present` or `null`, the paginated list ends.
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: number
+        default: 100
+        maximum: 100
+      description: The amount of records returned in the list is limited between 1 and 100.
+
+  examples:
+    PagesListResponseExample:
+      value:
+        total: 1
+        limit: 10
+        cursor: Z29vZCB0byBrbm93_NWI2MmMzNDVlYTJkMTVkN2E3YmRhMmFm
+        data:
+          - id: 5791e3ffd4c61f21c3df8b93
+            createdAt: 2016-07-22T09:14:39.171Z
+            updatedAt: 2016-07-22T09:14:39.171Z
+            isOutdated: false
+            contents:
+              en_US:
+                title: Safety rules
+                content: <p>Page Content</p>
+              de_DE:
+                title: Seitentitel
+                content: <p>Seite Inhalt</p>
+            ownerId: 5f031fb242ed490657458835
+            spaceId: 5791e3ffd4c61f21c3df8b92
+            readers:
+              userIds:
+                - 5f031fb242ed490657458831
+            admins:
+              userIds:
+                - 5f031fb242ed490657458831
+              groupIds:
+                - 5f031fb242ed490657458832
+              tokenIds:
+                - 5f031fb242ed490657458833
+          - id: 5791e3ffd4c61f21c3df8b95
+            createdAt: 2016-07-22T10:14:39.171Z
+            updatedAt: 2016-07-22T11:14:39.171Z
+            isOutdated: false
+            publishedAt: 2016-07-22T11:14:39.171Z
+            contents:
+              en_US:
+                title: Second Page
+                content: <p>Page Content</p>
+            ownerId: 5f031fb242ed490657458835
+            spaceId: 5791e3ffd4c61f21c3df8b92
+            readers:
+              branchAccess: true
+    PagePayloadResponseExample:
+      value:
+        id: 60d2ebb18b6f5f22b3b41d5f
+        ownerId: 5f031fb242ed490657458835
+        contents:
+          en_US:
+            title: Hashtags
+            content: |
+              <p><hashtag-block label="pages">#pages</hashtag-block>
+              <hashtag-block label="page">#page</hashtag-block>&nbsp;</p>
+          de_DE:
+            title: Hashtags
+            content: '<p>&lt;&gt;#pages<!----> &lt;&gt;#page<!----> </p>'
+        spaceId: 5f031fb242ed490657458831
+        branchId: 5f031fb242ed490657458831
+        createdAt: '2021-06-23T08:07:13.178Z'
+        updatedAt: '2021-09-03T11:37:01.760Z'
+        publishedAt: '2021-06-23T08:07:26.286Z'
+        readers:
+          userIds:
+            - 5f031fb242ed490657458831
+          branchAccess: false
+        admins:
+          userIds:
+            - 5f031fb242ed490657458831
+          groupIds:
+            - 5f031fb242ed490657458832
+          tokenIds:
+            - 5f031fb242ed490657458833
+    PageSyncResponseExample:
+      value:
+        cursor: Z29vZCB0byBrbm93_NWI2MmMzNDVlYTJkMTVkN2E3YmRhMmFm
+        data:
+          - state: updated
+            entity:
+              id: 5791e3ffd4c61f21c3df8b94
+              branchId: 5791e3ffd4c61f21c3df8b93
+              spaceId: 5791e3ffd4c61f21c3df8b92
+              createdAt: 2016-07-22T09:14:39.171Z
+              updatedAt: 2016-07-22T09:14:39.171Z
+              publishedAt: 2016-07-22T11:14:39.171Z
+              contents:
+                en_US:
+                  title: Safety rules
+                  content: <p>Page Content</p>
+              ownerId: 5f031fb242ed490657458835
+              readers:
+                userIds:
+                  - 5f031fb242ed490657458831
+              admins:
+                userIds:
+                  - 5f031fb242ed490657458831
+                groupIds:
+                  - 5f031fb242ed490657458832
+                tokenIds:
+                  - 5f031fb242ed490657458833
+          - state: deleted
+            entity:
+              id: 5791e3ffd4c61f21c3df8b95
+              branchId: 5791e3ffd4c61f21c3df8b93
+              deletedAt: 2016-07-22T11:14:39.171Z
+              spaceId: 5791e3ffd4c61f21c3df8b93
+
+  responses:
+    NoToken:
+      description: '__Unauthorized__ - Request not authenticated due to missing, invalid, or expired session token.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: ' This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+    # hint: this is unused. intended?
+    NoPermission:
+      description: |
+        '__Forbidden__ - The feature is not available for your organization.'
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: 'The feature is not activated for your branch.'
+            type: 'AccessDeniedException'
+    NotFound:
+      description: |
+        '__Not Found__ - This occurs when the requested page does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40437
+            statusCode: 404
+            message: 'Resource not found.'
+            type: 'NotFoundException'
+    NoContent:
+      description: 'The page is successfully removed from the platform and the status code is returned without a payload.'
+    PageListResponse:
+      description: __OK__ - The response contains a list of pages.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PageListResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/PagesListResponseExample'
+    PageResponse:
+      description: __OK__ - The response contains content of the requested page.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PageResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/PagePayloadResponseExample'
+    PageSyncResponse:
+      description: __OK__ - The response contains a list of pages that were updated or deleted within the last 60 days.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PageSyncResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/PageSyncResponseExample'
+
+  schemas:
+    CreatePagePayloadSchema:
+      allOf:
+        - $ref: '#/components/schemas/PagePayloadSchema'
+    PagePayloadSchema:
+      type: object
+      required:
+        - contents
+      properties:
+        spaceId:
+          type: string
+          description: The Id of the space where the page will be created. If the `spaceId` not is included in the request body, the page is created in the All Employees space by default.
+        published:
+          type: boolean
+          description: This parameter specifies whether the page should be published. If set to `true`, the page will be published upon creation. If set to `false`, the page will be saved as a draft.
+        externalId:
+          type: string
+          description: External Id of the Page
+        contents:
+          type: object
+          description: This contains the locale codes, such as `en_US` or `de_DE` for languages in which the page content is available.
+          properties:
+            en_US:
+              type: object
+              description: The locale for English as used in the United States.
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  description: The title of the page.
+                content:
+                  type: string
+                  description: The HTML content of the page.
+        readerIds:
+          type: array
+          description: A list of user or group IDs that can view the page.
+          items:
+            type: string
+        adminIds:
+          type: array
+          description: A list of user or group IDs that can manage the page.
+          items:
+            type: string
+    PageResponseSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique identifier of a page.
+        spaceId:
+          type: string
+          description: The unique identifier of the space to which the page belongs.
+        branchId:
+          type: string
+          description: The unique identifier of your Staffbase platform.
+        createdAt:
+          type: string
+          description: The date and time when the page was created, formatted in ISO timestamp.
+        updatedAt:
+          type: string
+          description: The date and time when the page was last updated, formatted in ISO timestamp.
+        isOutdated:
+          type: boolean
+          description: Indicates whether the page is outdated, based on its update reminder settings.
+        publishedAt:
+          type: string
+          description: The date and time when the page was published, formatted as an ISO timestamp.
+        externalId:
+          type: string
+          description: An external identifier for the page, used for integration with other systems.
+        ownerId:
+          type: string
+          description: The unique identifier of the user who owns or created the page.
+        contents:
+          type: object
+          description: This contains the locale codes, such as `en_US` or `de_DE` for languages in which the page content is available.
+          properties:
+            en_US:
+              type: object
+              description: The locale for English as used in the United States.
+              properties:
+                title:
+                  type: string
+                  description: The title of the page.
+                content:
+                  type: string
+                  description: The HTML content of the page.
+        readers:
+          type: object
+          description: A list of users or groups that can view the page.
+          properties:
+            userIds:
+              type: array
+              items:
+                type: string
+            groupIds:
+              type: array
+              items:
+                type: string
+            tokenIds:
+              type: array
+              items:
+                type: string
+            branchAccess:
+              type: boolean
+              description: Indicates whether the page is viewable to all users in the platform.
+        admins:
+          type: object
+          description: A list of users or groups who have administrative permissions for the page.
+          properties:
+            userIds:
+              type: array
+              items:
+                type: string
+            groupIds:
+              type: array
+              items:
+                type: string
+            tokenIds:
+              type: array
+              items:
+                type: string
+            branchAccess:
+              type: boolean
+              description: Indicates whether the page is viewable to all users in the platform.
+    PageListResponseSchema:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: The total number of items available.
+        limit:
+          type: integer
+          description: The number of items returned in the response.
+        cursor:
+          type: string
+          description: A cursor for retrieving the next set of pages.
+        data:
+          type: array
+          description: A list of pages.
+          items:
+            $ref: '#/components/schemas/PageResponseSchema'
+    DeletedPageResponseSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique identifier of the deleted page.
+        spaceId:
+          type: string
+          description: The unique identifier of the space to which the page belonged.
+        branchId:
+          type: string
+          description: The unique identifier of your Staffbase platform.
+        deletedAt:
+          type: string
+          description: The date and time when the page was deleted, formatted in ISO timestamp.
+    PageSyncResponseSchema:
+      type: object
+      properties:
+        cursor:
+          type: string
+          description: A cursor for retrieving the next set of changes.
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              state:
+                type: string
+                enum:
+                  - created
+                  - updated
+                  - deleted
+                description: The current state of the page.
+              entity:
+                oneOf:
+                  - $ref: '#/components/schemas/PageResponseSchema'
+                  - $ref: '#/components/schemas/DeletedPageResponseSchema'

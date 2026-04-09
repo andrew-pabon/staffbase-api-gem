@@ -1,0 +1,19 @@
+{
+  "spaceId": "space_all_employees",
+  "published": true,
+  "externalId": "page-it-help-center",
+  "contents": {
+    "en_US": {
+      "title": "IT Help Center",
+      "content": "<h1>IT Help Center</h1><p>Use this page to access support contacts, system status updates, and common troubleshooting guides.</p>"
+    }
+  },
+  "readerIds": [
+    "group_all_employees",
+    "group_contractors"
+  ],
+  "adminIds": [
+    "admin_001",
+    "group_it_admins"
+  ]
+}

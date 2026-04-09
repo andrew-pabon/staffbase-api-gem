@@ -1,0 +1,18 @@
+{
+  "spaceId": "space_all_employees",
+  "published": true,
+  "externalId": "page-it-help-center",
+  "contents": {
+    "en_US": {
+      "title": "IT Help Center",
+      "content": "<h1>IT Help Center</h1><p>Find support resources, submit requests, and access common tools.</p>"
+    }
+  },
+  "readerIds": [
+    "group_all_employees"
+  ],
+  "adminIds": [
+    "admin_001",
+    "group_it_admins"
+  ]
+}

@@ -1,0 +1,349 @@
+openapi: 3.0.0
+info:
+  title: 'Comments API'
+  description: Retrieve comments of your branch.
+    <br> <br>
+    All end points for our Comments API require authentication. To learn how authentication works with the Staffbase API please consider the [authentication section](https://developers.staffbase.com/authentication/).
+  # description:
+  #  This OpenApi v3 file describes the endpoints of our Comments API. It can be used to get, edit or delete comments.
+  #  <br> <br>
+  #  The Staffbase API is available under the URL [https://exampleapp.staffbase.com/api/](https://exampleapp.staffbase.com/api/). For sending requests to the resources described here add the desired resource to the end of this base path, e.g. the absolute URI for the /comments-resource will be [https://exampleapp.staffbase.com/api/comments](https://exampleapp.staffbase.com/api/comments).
+  version: '1.0.0'
+  #termsOfService:
+  contact:
+    email: support@staffbase.com
+  #name:
+  #url:
+  #email:
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+tags:
+  - name: /comments
+    description: 'Endpoints for managing comments.'
+paths:
+  /comments:
+    get:
+      operationId: GetComments
+      tags:
+        - /comments
+      summary: Requests a list of branch comments that are accessible for the API token.
+      description: |
+        If the user has a <a href='https://support.staffbase.com/hc/de/articles/208282825-Nutzerrechte-und-Nutzerrollen' target='_blank' rel='noopener noreferrer'>role</a>
+        to manage branch comments and sets `manage` flag then he will receive unpublished (draft) comments as well. Otherwise, if user has no
+        manage role or does not set `manage` flag, he will receive only published comments.
+
+        If the user has the <a href='https://support.staffbase.com/hc/de/articles/208282825-Nutzerrechte-und-Nutzerrollen' target='_blank' rel='noopener noreferrer'>role</a> to manage branch comments,
+        he will receive comments from all news channels of this branch.
+
+        If the user does not have the role to mange branch by default he will receive comments from all accessible
+        news channels including read-only comments. However if user set `manage` flag to true, he will receive
+        comments from news channels where he is admin of the news channel.
+      parameters:
+        - $ref: '#/components/parameters/filter'
+        - $ref: '#/components/parameters/format'
+        - $ref: '#/components/parameters/manage'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnComments'
+        '401':
+          $ref: '#/components/responses/NoToken'
+
+components:
+  parameters:
+    manage:
+      name: manage
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: false
+      description: 'When true and the token role allows manage comments - also not published comments will be shown in the list.'
+    filter:
+      name: filter
+      in: query
+      required: false
+      schema:
+        type: string
+      description: |
+        Filter in SCIM2 format with partial support of this format. For now only flat structure (no nested clauses) and comparison clauses like `eq` = "equals", `gt` = "greater than", `ge` = "greater than or equals", `lt` = "less than", `le` = "less than or equals" are supported.
+
+        For comments supported filter fields are: `created` and `updated`. The value for these fields can be provided in UTC DateTime string representatiion or long number of milliseconds of Unix epoch.
+
+        **Example 1:** `filter=updated ge "2020-11-26T10:14:48.947Z" and updated le "2020-11-26T10:14:48.947Z"`. In this example the DateTime range filter is applied to updated field with `ge` and `le` comparison clauses and `and` boolean clause.
+
+        **Example 2:** `filter=created gt "2020-11-26T10:14:48.947Z"`. Get all comments, created after pointed date.
+    format:
+      name: format
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+          - plain
+          - rich
+        default: rich
+      description: |
+        This parameter formats the comment text. 
+        `plain` will remove all inline HTML tags.
+        `rich` (default) will return the comment with all HTML tags.
+    limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: number
+        default: 100
+        maximum: 100
+      description: 'The amount of items that should be returned.'
+    offset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: number
+        default: 0
+      description: 'Define an offset for getting the items starting at this number.'
+    sort:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        default: updated_DESC
+        enum:
+          - updated_DESC
+          - updated_ASC
+          - created_ASC
+          - created_DESC
+      description: 'The sort parameter, orders ascending or descending based on provided field.'
+
+  examples:
+    CommentsList:
+      value:
+        {
+          'total': 1,
+          'limit': 100,
+          'offset': 0,
+          'data':
+            [
+              {
+                'id': '5fbf80182e01e361c25f8f96',
+                'installationID': '5f031fb242ed490657458839',
+                'parentID': '5f980d6d7758d73fd80ed8ec',
+                'parentType': 'post',
+                'authorID': '5f031fb242ed490657458835',
+                'published': true,
+                'text': '@First Second mentioned',
+                'author':
+                  {
+                    'entityType': 'user',
+                    'firstName': 'First',
+                    'id': '5f031fb242ed490657458835',
+                    'lastName': 'Second',
+                  },
+                'rootID': '5f980d6d7758d73fd80ed8ec',
+                'links':
+                  {
+                    'unpublish':
+                      {
+                        'method': 'POST',
+                        'href': 'http://localhost:8080/api/comments/5fbf80182e01e361c25f8f96',
+                        'parameters':
+                          {
+                            'published':
+                              {
+                                'type': 'boolean',
+                                'id': 'published',
+                                'value': false,
+                                'required': true,
+                              },
+                          },
+                        'form':
+                          [
+                            {
+                              'type': 'boolean',
+                              'id': 'published',
+                              'value': false,
+                              'required': true,
+                            },
+                          ],
+                      },
+                    'delete':
+                      {
+                        'method': 'DELETE',
+                        'href': 'http://localhost:8080/api/comments/5fbf80182e01e361c25f8f96',
+                      },
+                  },
+                'rights': ['DELETE', 'MODIFY', 'UNPUBLISH'],
+                'entityType': 'comment',
+                'updated': '2020-11-26T10:14:48.947Z',
+                'created': '2020-11-26T10:14:48.571Z',
+              },
+            ],
+          'links':
+            {
+              'self':
+                {
+                  'method': 'GET',
+                  'href': 'http://localhost:8080/api/comments?limit=100&sort=updated_DESC&manage=false',
+                },
+            },
+        }
+
+  responses:
+    NoToken:
+      description: 'This occurs when a valid token is missing.'
+      content:
+        application/json:
+          #          schema:
+          #            type: object
+          #            properties:
+          #              message:
+          #                type: string
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: 'This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+    ReturnComments:
+      description: ' Returns a list of comments.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CommentsList'
+          examples:
+            value:
+              $ref: '#/components/examples/CommentsList'
+
+  schemas:
+    Author:
+      type: object
+      deprecated: true
+      description: 'Author/user of the comment'
+      properties:
+        id:
+          description: 'The id of the user.'
+          type: string
+          example: '5f031fb242ed490657458835'
+        entityType:
+          description: 'The user type (could be `user` or `token`).'
+          type: string
+          example: 'user'
+        firstName:
+          type: string
+          description: 'First name of the author'
+          example: 'John'
+        lastName:
+          type: string
+          description: 'Last name of the author'
+          example: 'Doe'
+    Link:
+      type: object
+      properties:
+        url:
+          type: string
+          description: 'The hypermedia URL in pagination.'
+        method:
+          type: string
+          description: 'The HTTP method for the URL, which is usually `GET`.'
+    Links:
+      type: object
+      description: 'Pagination links in [HATEOAS](https://en.wikipedia.org/wiki/HATEOAS) format.'
+      properties:
+        first:
+          allOf:
+            - description: 'The link leading to the first set of paginated results of items.'
+            - $ref: '#/components/schemas/Link'
+        next:
+          allOf:
+            - description: 'The link leading to the next set of paginated results of items.'
+            - $ref: '#/components/schemas/Link'
+        self:
+          allOf:
+            - description: 'The link leading to the last set of paginated results of items.'
+            - $ref: '#/components/schemas/Link'
+    CommentsList:
+      type: object
+      properties:
+        links:
+          $ref: '#/components/schemas/Links'
+        total:
+          type: number
+          description: 'The total number of comments'
+        limit:
+          type: number
+          description: 'The number of comments requested'
+        offset:
+          type: number
+          description: 'The number of comments skipped for this comments request'
+        data:
+          type: array
+          description: 'List of comments'
+          items:
+            $ref: '#/components/schemas/Comment'
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 'Comment ID'
+          example: 5fbf80182e01e361c25f8f96
+        installationID:
+          type: string
+          description: 'Channel ID which the comment belongs to'
+          example: 5f031fb242ed490657458839
+        parentID:
+          type: string
+          description: 'Parent (either article or comment) ID which the comment belongs to'
+          example: 5f980d6d7758d73fd80ed8ec
+        rootID:
+          type: string
+          description: 'Post ID which the comment belongs to'
+          example: 5f980d6d7758d73fd80ed8ec
+        parentType:
+          type: string
+          enum:
+            - 'post'
+            - 'comment'
+          description: 'Parent type (either post or comment) which the comment belongs to'
+          example: post
+        authorID:
+          type: string
+          description: 'ID of the user who wrote this comment'
+          example: 5f031fb242ed490657458835
+        published:
+          type: boolean
+          description: 'Indicator if the comment is currently published or not'
+          example: false
+        text:
+          type: string
+          description: 'Comment text'
+          example: '@First Second mentioned'
+        author:
+          $ref: '#/components/schemas/Author'
+        links:
+          type: object
+          description: 'Hypermedia links to manipulate the comment'
+        rights:
+          type: array
+          items:
+            type: string
+          description: 'Available rights for the current logged in user'
+          example: ['DELETE', 'MODIFY', 'UNPUBLISH']
+        updated:
+          description: 'The last updated date when the comment was changed'
+          type: string
+          format: date-time
+          example: '2020-11-26T10:14:48.947Z'
+        created:
+          description: 'The creation date when the comment was created'
+          type: string
+          format: date-time
+          example: '2020-11-26T10:14:48.571Z'

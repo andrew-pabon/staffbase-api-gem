@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  title: 'Profile API'
+  description: The Profile API provides an endpoint to search for user profiles based on search terms.
+  contact:
+    email: support@staffbase.com
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+  version: '1.0.0'
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+        description: The domain of your Staffbase platform.
+security:
+  - ApiToken: []
+
+tags:
+  - name: Search
+    description: Operations for searching user profiles.
+
+paths:
+  /profiles/search:
+    get:
+      summary: Search profiles
+      operationId: searchProfiles
+      description: This endpoint searches for user profiles based on the provided query parameters.
+      tags:
+        - Search
+      parameters:
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: A list of profiles matching the search criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    description: List of profiles with their data.
+                    items:
+                      $ref: '#/components/schemas/SearchResult'
+                  total:
+                    type: integer
+                    description: The total number of profiles found.
+                  nextCursor:
+                    $ref: '#/components/parameters/Cursor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    ApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with read-only or higher access is required, formatted as: `Basic {API_Token}`.
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  parameters:
+    Query:
+      name: query
+      in: query
+      description: Performs a text search across all searchable profile fields with weighted relevance. This includes first and last names, usernames, email addresses, and other [searchable fields](https://support.staffbase.com/hc/en-us/articles/360010033180-Configuring-a-Searchable-Profile-Field). Results are sorted by relevance, with name matches prioritized higher than other field matches.
+      schema:
+        type: string
+      example: John Doe
+    Limit:
+      name: limit
+      description: The amount of items that should be returned.
+      in: query
+      schema:
+        type: number
+        default: 10
+        maximum: 500
+    Cursor:
+      name: cursor
+      in: query
+      description: The cursor displayed for pagination. If a value for the parameter cursor is present in the response, a next page is available with the next items listed in it. To get the next page, the value from the current response should be provided as a cursor query parameter to the current request. If the value in the response is not present or `null`, the paginated list ends.
+      schema:
+        type: string
+        example: YWRhbXM6YW5kcmV3
+    Sort:
+      name: sort
+      in: query
+      description: The field and direction by which the profiles should be sorted.
+      schema:
+        type: string
+        enum:
+          - updated_desc
+          - created_asc
+          - created_desc
+          - name_asc
+      example: created_asc
+
+  responses:
+    Unauthorized:
+      description: __Unauthorized__ - Request not authenticated due to missing, invalid, or expired session.
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: This endpoint requires authentication.
+            type: NotLoggedInException
+
+    NotFound:
+      description: |
+        __NotFound__ - The requested entity could not be found.
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: <Entity> '<id>' could not be found.
+            type: ObjectNotFoundException
+
+    BadRequest:
+      description: |
+        __BadRequest__ - Request was not valid, maybe missing or invalid parameters. See the response body for more details.
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: Invalid parameter detected. [parameterName="<parameter>"]
+            type: InvalidParameterException
+
+    AccessDenied:
+      description: __Forbidden__ - Request not authorized due to missing permissions.
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: Access denied.
+            type: AccessDeniedException
+
+  schemas:
+    Profile:
+      description: The complete profile of a user. [Custom fields](https://support.staffbase.com/hc/en-us/articles/13975431906834-Overview-of-Profile-Fields) are not included in the schema, as they vary depending on how they are configured for your platform.
+      title: Profile
+      type: object
+      properties:
+        internalUserId:
+          type: string
+          description: The identifier of a user automatically generated by the Staffbase platform.
+          example: 61b0b0010d76486e2d574b54
+        values:
+          type: object
+          description: Contains the values of the user's profile fields.
+          additionalProperties:
+            oneOf:
+              - type: string
+                description: Simple text value or identifier
+              - type: number
+                description: Numeric value (integer or decimal)
+              - type: boolean
+                description: Boolean flag value
+              - type: array
+                description: Multi-value field (e.g., tags, multi-select options)
+                items:
+                  oneOf:
+                    - type: string
+                    - type: number
+                    - type: boolean
+                    - type: object
+              - type: object
+                description: Other structured data with arbitrary properties
+                additionalProperties: true
+      required:
+        - internalUserId
+        - values
+      example:
+        internalUserId: 61b0b0010d76486e2d574b54
+        values:
+          firstName: John
+          lastName: Doe
+          position: Developer
+          department: Development & Research
+          location: Chemnitz
+          phoneNumber: +491234567890
+          publicEmailAddress: hi@example.com
+
+    SearchResult:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Profile'
+      required:
+        - data

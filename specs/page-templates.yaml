@@ -1,0 +1,324 @@
+openapi: 3.0.0
+
+info:
+  title: 'Page Templates API'
+  description: |
+    The Page Templates API provides methods for CRUD functionality for page templates.<br/>
+    All endpoints for the Page Templates API require authentication. Learn more about it [here](https://developers.staffbase.com/authentication/).<br/>
+  version: '1.0.0'
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+
+servers:
+  - url: https://de.staffbase.com/api
+    description: Base URI for all apps hosted on our German hosting infrastructure
+  - url: https://backend.staffbase.com/api
+    description: Base URI for all apps hosted on our US American hosting infrastructure
+
+paths:
+  /templates/:
+    post:
+      tags:
+        - create
+      summary: Create new page template
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateInputDto'
+            examples:
+              create:
+                $ref: '#/components/examples/TemplateCreateExample'
+      responses:
+        '201':
+          $ref: '#/components/responses/TemplateCreatedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+    get:
+      tags:
+        - fetch
+      summary: Get list of page templates
+      description: Returns a paginated list of page templates sorted ASC by title.
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          $ref: '#/components/responses/GetTemplatesResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+  /templates/{templateId}:
+    delete:
+      tags:
+        - delete
+      summary: Delete template comment
+      description: Delete single template.
+      parameters:
+        - $ref: '#/components/parameters/templateId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    get:
+      tags:
+        - get
+      summary: Fetch single template
+      description: Get one template
+      parameters:
+        - $ref: '#/components/parameters/templateId'
+      responses:
+        '200':
+          $ref: '#/components/responses/GetTemplateResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - put
+      summary: Update single template
+      description: Update single template
+      parameters:
+        - $ref: '#/components/parameters/templateId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateInputDto'
+            examples:
+              create:
+                $ref: '#/components/examples/TemplateUpdateExample'
+      responses:
+        '200':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    TemplateInputDto:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          description: Template title.
+        content:
+          type: string
+          description: Template content.
+        config:
+          $ref: '#/components/schemas/TemplateConfigDto'
+
+    TemplateConfigDto:
+      type: object
+      properties:
+        showPageBackground:
+          type: boolean
+
+    GetTemplatesResponseSchema:
+      type: object
+      properties:
+        total:
+          type: number
+          description: The total number of templates.
+        limit:
+          type: number
+          description: Number of templates requested.
+        offset:
+          type: number
+          description: Pagination param
+        data:
+          type: array
+          description: List of templates data
+          items:
+            $ref: '#/components/schemas/GetTemplatesResponseItemSchema'
+
+    GetTemplateResponseSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          description: System-generated id of the template
+        title:
+          type: string
+          description: Template title.
+        content:
+          type: string
+          description: Template content.
+        config:
+          $ref: '#/components/schemas/TemplateConfigDto'
+
+    GetTemplatesResponseItemSchema:
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: false
+          description: A unique system-generated ID of a comment.
+        title:
+          type: string
+          nullable: false
+          description: Well.. title of the template.
+
+  examples:
+    TemplateCreateExample:
+      value:
+        title: Hello page
+        content: <p>This is content of the future page.</p>
+        config:
+          showPageBackground: true
+
+    TemplateUpdateExample:
+      value:
+        title: Updated title
+        content: <p>New content of the page</p>
+        config:
+          showPageBackground: false
+
+    GetTemplatesResponseExample:
+      value:
+        total: 5
+        limit: 2
+        data:
+          - id: 60ffbee2dfe43f051de4fade
+            title: Template one
+          - id: 60cc87e159122a22cfb7e39b
+            title: Template two
+        links:
+          next:
+            method: GET
+            href: <environment>/templates?limit=2&offset=2
+          self:
+            method: GET
+            href: <environment>/templates?limit=2
+          first:
+            method: GET
+            href: <environment>/templates?limit=2
+
+    TemplateResponseExample:
+      value:
+        id: 64c7da74ed9de104d567364b
+        title: important template
+        content: Some content here.
+        config:
+          showPageBackground: true
+
+  parameters:
+    templateId:
+      in: path
+      name: templateId
+      description: Id of the template.
+      required: true
+      schema:
+        type: string
+    offset:
+      in: query
+      name: offset
+      required: false
+      schema:
+        type: number
+        default: 0
+    limit:
+      in: query
+      name: limit
+      required: false
+      schema:
+        type: number
+        default: 1000
+
+  responses:
+    TemplateCreatedResponse:
+      description: 'Template was successfully created.'
+      content:
+        application/json:
+          example:
+            statusCode: 201
+
+    NoContent:
+      description: 'Template was successfully deleted.'
+      content:
+        application/json:
+          example:
+            statusCode: 204
+
+    GetTemplatesResponse:
+      description: 'Templates successfully returned.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GetTemplatesResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/GetTemplatesResponseExample'
+
+    GetTemplateResponse:
+      description: 'Template successfully returned.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GetTemplateResponseSchema'
+          examples:
+            response:
+              $ref: '#/components/examples/TemplateResponseExample'
+
+    BadRequest:
+      description: 'Request contains invalid input, e.g. missing param or invalid param value.'
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: 'Parameter <parameter name> is required.'
+            type: 'MissingParameterException'
+
+    NoToken:
+      description: 'Request not authenticated due to missing, invalid, or expired OAuth token.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: ' This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+
+    NoPermission:
+      description: 'The token used does not have the required permissions to perform this action
+        or the feature is not available for your organization.'
+      content:
+        application/json:
+          example:
+            statusCode: 403
+            message: 'The feature is not available for current user role or branch is missing required feature.'
+            type: 'AccessDeniedException'
+
+    NotFound:
+      description: 'Specified template does not exist.'
+      content:
+        application/json:
+          example:
+            - statusCode: 404
+              message: "Template '5791e3ffd4c61f21c3df8b9' could not be found."
+              type: 'NotFoundException'

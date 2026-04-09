@@ -1,0 +1,25 @@
+{
+  "firstName": "Andrew",
+  "lastName": "Pabon",
+  "emails/primary": "andrew.pabon@example.com",
+  "externalID": "emp-100245",
+  "userName": "andrew.pabon",
+  "department": "Professional Services",
+  "location": "New York",
+  "position": "Senior Manager, Customer Onboarding",
+  "phoneNumber": "+1-555-010-1234",
+  "publicEmailAddress": "andrew.pabon@example.com",
+  "mandatoryGroupIDs": [
+    "group_all_employees",
+    "group_managers"
+  ],
+  "profile": {
+    "employeeType": "full_time",
+    "region": "NA",
+    "office": "NYC"
+  },
+  "role": {
+    "type": "user"
+  },
+  "sendMail": true
+}

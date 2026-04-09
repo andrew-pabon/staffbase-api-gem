@@ -1,0 +1,45 @@
+{
+  "externalId": "grp-ps-na-leads",
+  "config": {
+    "localization": {
+      "en_US": {
+        "title": "NA Professional Services Leaders",
+        "description": "Leadership group for North America Professional Services."
+      }
+    },
+    "showInOverview": true,
+    "icon": "users",
+    "link": "/groups/na-professional-services-leaders"
+  },
+  "accessorIds": {
+    "userIds": [
+      "user_123",
+      "user_456"
+    ],
+    "groupIds": [],
+    "branchAccess": false
+  },
+  "adminIds": {
+    "userIds": [
+      "admin_001"
+    ],
+    "groupIds": []
+  },
+  "inclusions": [
+    {
+      "tags": [
+        "professional-services",
+        "north-america"
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "tags": [
+        "contractor"
+      ]
+    }
+  ],
+  "inclusionUserIds": [],
+  "exclusionUserIds": []
+}

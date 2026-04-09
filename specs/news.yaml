@@ -1,0 +1,1374 @@
+openapi: 3.1.0
+info:
+  title: 'News API'
+  description: The News API provides methods to fetch news channels and posts from your platform. It also allows you to create, edit or delete news posts and resend post notifications to your users.
+  version: '1.0.0'
+  #termsOfService:
+  contact:
+    email: support@staffbase.com
+  #name:
+  #url:
+  #email:
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+tags:
+  - name: Channels
+    description: Manage and fetch news channels
+  - name: Posts
+    description: Create, manage, and fetch news posts
+  - name: News Pages
+    description: Fetch news pages, their channels, posts, and rights
+paths:
+  /branch/channels:
+    get:
+      tags:
+        - Channels
+      summary: List manageable news channels
+      operationId: GetBranchChannels
+      description: Fetch a list of all news channels that are manageable within the current accessor (API-token/user). The result includes news channels that are not published.
+      parameters:
+        - $ref: '#/components/parameters/channelQuery'
+        - $ref: '#/components/parameters/limit10'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/deprecatedOffset'
+        - $ref: '#/components/parameters/sortWithPriority'
+        - $ref: '#/components/parameters/postsContentType'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnManageableChannels'
+        '401':
+          $ref: '#/components/responses/NoToken'
+  /channels:
+    get:
+      tags:
+        - Channels
+      operationId: GetChannels
+      summary: List accessible news channels
+      description: Fetch a list of all accessible channels for the current accessor (API-token/user).
+      parameters:
+        - $ref: '#/components/parameters/channelQuery'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnAccessibleChannels'
+        '401':
+          $ref: '#/components/responses/NoToken'
+  /channels/{channelID}:
+    get:
+      tags:
+        - Channels
+      operationId: GetChannel
+      summary: Fetch a news channel
+      description: Fetch an existing news channel by its ID
+      parameters:
+        - $ref: '#/components/parameters/channelID'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnChannel'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/ChannelNotFound'
+  /channels/{channelID}/posts:
+    get:
+      tags:
+        - Channels
+      operationId: GetChannelPosts
+      summary: List posts of a news channel
+      description: Fetch a list of news posts that belong to the news channel.
+      parameters:
+        - $ref: '#/components/parameters/channelID'
+        - $ref: '#/components/parameters/limit10'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnPosts'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/ChannelNotFound'
+    post:
+      tags:
+        - Channels
+      operationId: CreateChannelPost
+      summary: Create a new post
+      description: Creates a new post in the channel and returns the newly created post.<div class="sb-box sb-box--tip"> To assign the post to a campaign, use the <span class="mdx-code">campaignId</span> parameter in the [create campaign reference](/api/api-campaigns/#tag/campaignsreferences/operation/CreateCampaignReference) endpoint of the Campaigns API. </div>
+      parameters:
+        - $ref: '#/components/parameters/channelID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePost'
+            examples:
+              create:
+                $ref: '#/components/examples/UnpublishedPost'
+      responses:
+        '201':
+          $ref: '#/components/responses/PostCreated'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/ChannelNotFound'
+  /posts:
+    get:
+      tags:
+        - Posts
+      operationId: GetPosts
+      summary: List all accessible news posts
+      description: Fetch a list of all news posts that are accessible for the current accessor (API-token/user).
+      parameters:
+        - $ref: '#/components/parameters/query'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/postsManageable'
+        - $ref: '#/components/parameters/postsContentType'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnPosts'
+        '401':
+          $ref: '#/components/responses/NoToken'
+  /posts/search:
+    get:
+      tags:
+        - Posts
+      operationId: SearchPosts
+      summary: Search news posts
+      description: Fetch a list of news posts that match the search query in the content, hashtags, image description, teasers, or titles. <div class="sb-box sb-box--note"> This endpoint is in **Beta** and is available for early use and feedback. It may still undergo changes and improvements.</div>
+      parameters:
+        - $ref: '#/components/parameters/query'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: '__OK__ - The response contains a list of posts that match the search parameters.'
+          $ref: '#/components/responses/PostSearchDTO'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+  /posts/{postID}:
+    get:
+      tags:
+        - Posts
+      operationId: GetPost
+      summary: Fetch a news post
+      description: Fetch an existing news post by its Id.
+      parameters:
+        - $ref: '#/components/parameters/postID'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnPost'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/PostNotFound'
+    put:
+      tags:
+        - Posts
+      operationId: UpdatePost
+      summary: Update a news post
+      description: Updates an existing news post with the data provided in the request and returns the updated object as a response. <div class="sb-box sb-box--tip"> To assign the post to a campaign, use the <span class="mdx-code">campaignId</span> parameter in the [create campaign reference](/api/api-campaigns/#tag/campaignsreferences/operation/CreateCampaignReference) endpoint of the Campaigns API. </div>
+      parameters:
+        - $ref: '#/components/parameters/postID'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePost'
+            examples:
+              update:
+                $ref: '#/components/examples/UnpublishedPost'
+      responses:
+        '200':
+          $ref: '#/components/responses/PostUpdated'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/PostNotFound'
+    delete:
+      tags:
+        - Posts
+      operationId: DeletePost
+      summary: Delete a news post
+      description: Remove a news post from the system by deleting it or moving it to the trash if trash is active on your platform.
+      parameters:
+        - $ref: '#/components/parameters/postID'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/PostNotFound'
+  /posts/{postID}/notifications:
+    post:
+      tags:
+        - Posts
+      operationId: ResendNotifications
+      summary: Resend notifications
+      description: Resend notifications for a news post.
+      parameters:
+        - $ref: '#/components/parameters/postID'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendCreateNotification'
+            examples:
+              create:
+                $ref: '#/components/examples/ResendCreateNotificationPayload'
+      responses:
+        '201':
+          $ref: '#/components/responses/ResendCreatedResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/PostNotFound'
+  /posts/{postID}/acknowledgements:
+    get:
+      tags:
+        - Posts
+      operationId: FetchAcknowledgements
+      summary: Fetch acknowledgements
+      description: Fetch the list of acknowledgements for a news post.
+        The acknowledgements are sorted by the point in time when the user acknowledged the post in descending order.
+      parameters:
+        - $ref: '#/components/parameters/postID'
+        - $ref: '#/components/parameters/limit1_10'
+        - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          $ref: '#/components/responses/AcknowledgementsResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/PostNotFound'
+  /client/channels/{channelID}/posts:
+    get:
+      tags:
+        - Posts
+      operationId: GetClientChannelPosts
+      summary: List posts of a channel for the client view
+      description:
+        Fetch a list of news posts for the client view from a single news channel. The client view includes only
+        news posts that are accessible with the current accessor (API-token/user).
+        The posts are ordered by their published date in descending order.
+      parameters:
+        - $ref: '#/components/parameters/channelID'
+        - $ref: '#/components/parameters/limit1_10'
+        - $ref: '#/components/parameters/offsetMax20'
+        - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          $ref: '#/components/responses/ClientApiReturnPosts'
+        '404':
+          $ref: '#/components/responses/ChannelNotFound'
+  /client/newspages/{newsPageID}/posts:
+    get:
+      tags:
+        - Posts
+      operationId: GetClientNewsPagePosts
+      summary: List posts of a news page for the client view
+      description:
+        Fetch a list of news posts for the client view from a news channel. The client view includes only
+        news posts that are accessible with the current accessor (API-token/user).
+        A news page can contain multiple news channels.
+        The posts are ordered by publish date.
+      parameters:
+        - $ref: '#/components/parameters/newsPageID'
+        - $ref: '#/components/parameters/limit1_10'
+        - $ref: '#/components/parameters/offsetMax20'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/postType'
+      responses:
+        '200':
+          $ref: '#/components/responses/ClientApiReturnPosts'
+        '404':
+          $ref: '#/components/responses/NewsPageNotFound'
+  /client/newspages/{newsPageID}/channels:
+    get:
+      tags:
+        - Channels
+      operationId: GetClientNewsPageChannels
+      summary: List channels of a news page for the client view
+      description: Fetch a list of channels in which the current accessor (API-token/user) is contributor and therefore allowed to create posts in these channels.
+      parameters:
+        - $ref: '#/components/parameters/newsPageID'
+        - $ref: '#/components/parameters/limit1_10'
+        - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnAccessibleChannels'
+        '404':
+          $ref: '#/components/responses/NewsPageNotFound'
+  /client/newspages/{newsPageID}/rights:
+    get:
+      tags:
+        - News Pages
+      operationId: GetClientNewsPageRights
+      summary: Fetch the rights for a news page
+      description: Fetch the rights the current accessor has on the news page.
+        This information can be used to determine if the accessor (API-token/user) is allowed to contribute to any news channel assigned to the newspage.
+      parameters:
+        - $ref: '#/components/parameters/newsPageID'
+      responses:
+        '200':
+          description: 'If the user has contribution rights to this news page the result will contain the "CONTRIBUTE" string.'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  enum: ['CONTRIBUTE']
+              example: ['CONTRIBUTE']
+        '404':
+          $ref: '#/components/responses/NewsPageNotFound'
+
+components:
+  parameters:
+    newsPageID:
+      name: newsPageID
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the news page.
+    channelID:
+      name: channelID
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the channel.
+    postID:
+      name: postID
+      in: path
+      required: true
+      schema:
+        type: string
+      description: This can be either the ID of the post set by the system or the external ID if supplied on creation of the post.
+    query:
+      name: query
+      in: query
+      required: false
+      schema:
+        type: string
+      description: A string that can be used for searching the post content.
+    channelQuery:
+      name: query
+      in: query
+      required: false
+      schema:
+        type: string
+      description: A string that can be used for searching the name of a channel.
+    limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        maximum: 100
+        default: 100
+      description: >
+        The amount of items that should be returned.
+        If set to 0 only meta information is returned.
+    limit1_10:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: number
+        minimum: 1
+        maximum: 100
+        default: 10
+      description: >
+        The amount of items that should be returned.
+    limit10:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        maximum: 100
+        default: 10
+      description: >
+        The amount of items that should be returned.
+        If set to 0 only meta information is returned.
+    deprecatedOffset:
+      name: offset
+      in: query
+      required: false
+      deprecated: true
+      schema:
+        type: number
+        minimum: 0
+        default: 0
+      description: >
+        Define an offset to skip this number of items in the response. 
+        Offset for this endpoint is deprecated and will be removed in February 2026. 
+        Use `cursor` instead to page through results.
+    offset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: number
+        minimum: 0
+        default: 0
+      description: >
+        Define an offset to skip this number of items in the response.
+    offsetMax20:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: number
+        maximum: 20
+        minimum: 0
+        default: 0
+      description: Define an offset to skip this number of items in the response.
+    cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Paging cursor to load the next batch of items.
+    sort:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: ['created_DESC', 'published_DESC', 'updated_DESC']
+      description: Sort the result in descending order for the creation, publication or last updated date.
+    sortWithPriority:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: ['created_DESC', 'published_DESC', 'updated_DESC', 'priority_ASC']
+        default: 'priority_ASC'
+      description: >
+        Sort the result in ascending order for channel priority
+        or descending order for the creation, publication or last updated date.
+    postsManageable:
+      name: manageable
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: Set the access check to restrict the results to either accessible or manageable items.
+    postsContentType:
+      name: contentType
+      in: query
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: ['articles', 'pictures', 'updates']
+      description: Optional filter for the given post content types. Defaults to not filtering.
+    postType:
+      name: postType
+      in: query
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: ['articles', 'pictures', 'updates']
+      description: Optional filter for the given post content types. Defaults to not filtering.
+  examples:
+    PublishedPost:
+      value:
+        {
+          'externalID': 'your-unique-external-id',
+          'contents':
+            {
+              'en_US':
+                {
+                  'content': '<p>Content can contain HTML.</p>',
+                  'image': 'https://example.org/image.png',
+                  'teaser': 'This teaser should be text only.',
+                  'title': 'A title',
+                },
+            },
+          'planned': '2021-04-19T09:14:39.171Z',
+          'published': '2021-04-19T09:14:39.171Z',
+          'campaignId': '602bce34e11096566faf4263',
+        }
+
+    UnpublishedPost:
+      value:
+        {
+          'externalID': 'your-unique-external-id',
+          'contents':
+            {
+              'en_US':
+                {
+                  'content': '<p>Content can contain HTML.</p>',
+                  'image': 'https://example.org/image.png',
+                  'teaser': 'This teaser should be text only.',
+                  'title': 'A title',
+                },
+            },
+          'notificationChannels': ['email', 'push'],
+        }
+
+    ResendCreateNotificationPayload:
+      value:
+        {
+          'email': false,
+          'push': true,
+          'recipients': 'all',
+          'contents':
+            {
+              'en_US': { 'text': 'Custom notification text.' },
+              'de_DE': { 'text': 'Angepasster Benachrichtigungstext.' },
+            },
+        }
+
+  responses:
+    NoToken:
+      description: 'This occurs when a valid token is missing.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: 'This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+    NoPermission:
+      description: 'This occurs when the used token has not the required permissions to perform this action.'
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: "Access to branch 'null' is restricted."
+            type: 'AccessDeniedException'
+    PostNotFound:
+      description: 'This occurs when the requested news post does not exist.'
+      content:
+        application/json:
+          #         schema:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: "Post '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+    ChannelNotFound:
+      description: 'This occurs when the requested news channel does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: "Installation '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+    NewsPageNotFound:
+      description: 'This occurs when the requested news page does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: "Newspage '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+    ReturnChannel:
+      description: 'Returns the requested channel.'
+      content:
+        application/json:
+          example:
+            {
+              'id': '5791e3ffd4c61f21c3df8b92',
+              'config':
+                {
+                  'localization':
+                    {
+                      'de_DE': { 'title': 'Kickstart für Ihre Mitarbeiter-App' },
+                      'en_US': { 'title': 'Kickstart your Employee App' },
+                    },
+                },
+              'published': '2021-04-19T09:14:39.157Z',
+              'created': '2021-04-19T09:14:39.157Z',
+              'updated': '2021-04-19T09:14:39.157Z',
+            }
+    ReturnAccessibleChannels:
+      description: 'Returns all channels that are accessible in the current context.'
+      content:
+        application/json:
+          example:
+            {
+              'total': 2,
+              'limit': 100,
+              'offset': 0,
+              'data':
+                [
+                  {
+                    'id': '5791e3ffd4c61f21c3df8b92',
+                    'config':
+                      {
+                        'localization':
+                          {
+                            'de_DE': { 'title': 'Kickstart für Ihre Mitarbeiter-App' },
+                            'en_US': { 'title': 'Kickstart your Employee App' },
+                          },
+                      },
+                    'created': '2016-12-02T09:31:39.775Z',
+                    'published': '2021-04-19T09:14:39.157Z',
+                    'updated': '2021-04-19T09:14:39.157Z',
+                  },
+                  {
+                    'id': '5791e3ffd4c61f21c3df8b96',
+                    'config':
+                      {
+                        'localization':
+                          {
+                            'de_DE': { 'title': 'Kurzmeldungen' },
+                            'en_US': { 'title': 'Short news' },
+                          },
+                      },
+                    'created': '2016-10-19T12:18:10.434Z',
+                    'updated': '2021-04-19T09:14:39.182Z',
+                    'published': '2021-04-19T09:14:39.182Z',
+                  },
+                ],
+            }
+    ReturnManageableChannels:
+      description: 'Returns all channels that are manageable in the current context.'
+      content:
+        application/json:
+          example:
+            {
+              'total': 2,
+              'limit': 100,
+              'cursor': eyJzb3J0RmllbGRWYWx1ZSI6MTYxNDkzODU1OTc3NywibGFzdElkIjoiNjA0MjAxYmZhMTI1NzE0NTYyMDU4YWUxIn0=,
+              'data':
+                [
+                  {
+                    'id': '5791e3ffd4c61f21c3df8b92',
+                    'config':
+                      {
+                        'localization':
+                          {
+                            'de_DE': { 'title': 'Kickstart für Ihre Mitarbeiter-App' },
+                            'en_US': { 'title': 'Kickstart your Employee App' },
+                          },
+                      },
+                    'created': '2016-12-02T09:31:39.775Z',
+                    'published': '2021-04-19T09:14:39.157Z',
+                    'updated': '2021-04-19T09:14:39.157Z',
+                  },
+                  {
+                    'id': '5791e3ffd4c61f21c3df8b96',
+                    'config':
+                      {
+                        'localization':
+                          {
+                            'de_DE': { 'title': 'Kurzmeldungen' },
+                            'en_US': { 'title': 'Short news' },
+                          },
+                      },
+                    'created': '2016-10-19T12:18:10.434Z',
+                    'updated': '2021-04-19T09:14:39.182Z',
+                    'published': '2021-04-19T09:14:39.182Z',
+                  },
+                ],
+            }
+    ReturnPosts:
+      description: 'Returns a list of posts within the channel.'
+      content:
+        application/json:
+          example:
+            {
+              'total': 2,
+              'limit': 10,
+              'offset': 0,
+              'data':
+                [
+                  {
+                    'id': '5791e3ffd4c61f21c3df8b93',
+                    'channelID': '5791e3ffd4c61f21c3df8b92',
+                    'externalID': 'your-unique-external-id',
+                    'contents':
+                      {
+                        'en_US':
+                          {
+                            'content': '<p>Content can contain HTML.</p>',
+                            'image':
+                              {
+                                'original':
+                                  {
+                                    'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                                    'width': 1900,
+                                    'height': 1069,
+                                    'size': 753886,
+                                  },
+                              },
+                            'teaser': 'Teaser is text only.',
+                            'title': 'The Title',
+                          },
+                        'de_DE':
+                          {
+                            'content': '<p>Der Inhalt kann HTML enthalten.</p>',
+                            'image':
+                              {
+                                'original':
+                                  {
+                                    'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                                    'width': 1900,
+                                    'height': 1069,
+                                    'size': 753886,
+                                  },
+                              },
+                            'teaser': 'Der Teaser ist nur normaler Text',
+                            'title': 'Ein Titel',
+                          },
+                      },
+                    'campaignId': '602bce34e11096566faf4263',
+                    'planned': '2021-04-19T09:14:39.171Z',
+                    'published': '2021-04-19T09:14:39.171Z',
+                    'created': '2021-04-19T09:14:39.171Z',
+                    'updated': '2021-04-19T09:14:39.171Z',
+                  },
+                  {
+                    'id': '5791e3ffd4c61f21c3df8b94',
+                    'channelID': '5791e3ffd4c61f21c3df8b92',
+                    'externalID': 'your-unique-external-id2',
+                    'contents':
+                      {
+                        'en_US':
+                          {
+                            'content': '<p>This is another post with a <strong>strong-tag</strong></p>',
+                            'image':
+                              {
+                                'original':
+                                  {
+                                    'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                                    'width': 1900,
+                                    'height': 1069,
+                                    'size': 1026588,
+                                  },
+                              },
+                            'teaser': 'Post with strong-tag',
+                            'title': 'Strong-Tag',
+                          },
+                        'de_DE':
+                          {
+                            'content': '<p>Dies ist ein weiterer Post mit <strong>Strong-Tag</strong>.</p>',
+                            'image':
+                              {
+                                'original':
+                                  {
+                                    'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                                    'width': 1900,
+                                    'height': 1069,
+                                    'size': 1026588,
+                                  },
+                              },
+                            'teaser': 'Post mit Strong-Tag',
+                            'title': 'Strong-Tag',
+                          },
+                      },
+                    'campaignId': '602bce34e11096566faf4263',
+                    'planned': '2021-04-19T09:14:39.170Z',
+                    'published': '2021-04-19T09:14:39.170Z',
+                    'created': '2021-04-19T09:14:39.170Z',
+                    'updated': '2021-04-19T09:14:39.170Z',
+                  },
+                ],
+            }
+    ReturnPost:
+      description: 'Returns a single news post.'
+      content:
+        application/json:
+          examples:
+            unpublished:
+              $ref: '#/components/examples/PublishedPost'
+
+    PostSearchDTO:
+      description: 'Returns a list of posts that match the search parameters.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                description: 'An array containing post data'
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostSearchResult'
+              total:
+                description: 'The total number of posts that match the search query.'
+                type: object
+          example:
+            {
+              'total': 1,
+              'data':
+                [
+                  {
+                    'id': '5afe82c7ea2d154b79aa2ff7',
+                    'authorID': '5afacbacea2d159e5243c2d1',
+                    'branchID': '5afac5790a09a2503e8c7103',
+                    'channelID': '5afbf0a50a09a25d685ba2b6',
+                    'contents':
+                      {
+                        'en_US':
+                          {
+                            'title': 'Title of the post in English!',
+                            'content': '<p>Content of the post!</p>',
+                            'image':
+                              {
+                                'original':
+                                  {
+                                    'width': 7360,
+                                    'height': 4912,
+                                    'size': 6981561,
+                                    'format': 'jpeg',
+                                    'mimeType': 'image/jpeg',
+                                    'url': 'https:/imageurl/api/media/...',
+                                  },
+                              },
+                          },
+                        'de_DE':
+                          { 'title': 'Title in German!', 'content': '<p>Content of the post!</p>' },
+                      },
+                    'notificationChannels': ['email', 'push'],
+                    'highlighted': true,
+                    'highlightingAllowed': true,
+                    'weight': 1562749967798,
+                    'hashtags': [],
+                    'contentType': 'articles',
+                    'acknowledgingAllowed': true,
+                    'acknowledgingEnabled': false,
+                    'commentingAllowed': true,
+                    'commentingEnabled': true,
+                    'layout': { 'primaryMedia': 'big-first' },
+                    'likingAllowed': true,
+                    'likingEnabled': true,
+                    'sharingAllowed': true,
+                    'sharingEnabled': false,
+                    'internalSharingAllowed': true,
+                    'internalSharingEnabled': false,
+                    'externalSharingAllowed': true,
+                    'externalSharingEnabled': false,
+                    'created': '2018-05-18T07:37:43.987Z',
+                    'updated': '2024-10-07T14:18:59.009Z',
+                    'published': '2019-07-10T09:12:47.798Z',
+                    'entityType': 'post',
+                  },
+                ],
+            }
+
+    ClientApiReturnPosts:
+      description: 'The requested list of news information.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                description: 'Array containing post data'
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/BasicPost'
+                    - $ref: '#/components/schemas/CampaignIdField'
+              links:
+                description: 'Hypermedia links object collection.'
+                type: object
+                properties:
+                  next:
+                    description: 'Hyperlink object for the next page results.'
+                    type: object
+                    properties:
+                      href:
+                        description: 'The next link cursor for pagination.'
+                        type: string
+                      method:
+                        type: string
+    PostCreated:
+      description: 'The post has been successfully created. The response contains the newly created post.'
+      content:
+        application/json:
+          example:
+            {
+              'id': '5791e3ffd4c61f21c3df8b93',
+              'channelID': '5791e3ffd4c61f21c3df8b92',
+              'externalID': 'your-unique-external-id',
+              'contents':
+                {
+                  'en_US':
+                    {
+                      'content': '<p>Here is HTML.</p>',
+                      'image':
+                        {
+                          'original':
+                            {
+                              'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                              'width': 1900,
+                              'height': 1069,
+                              'size': 753886,
+                            },
+                        },
+                      'teaser': 'Teaser is text only.',
+                      'title': 'The Title',
+                    },
+                  'de_DE':
+                    {
+                      'content': '<p>Hier steht HTML.</p>',
+                      'image':
+                        {
+                          'original':
+                            {
+                              'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                              'width': 1900,
+                              'height': 1069,
+                              'size': 753886,
+                            },
+                        },
+                      'teaser': 'Teaser ist nur normaler Text',
+                      'title': 'Ein Titel',
+                    },
+                },
+              'campaignId': '602bce34e11096566faf4263',
+              'planned': '2021-04-19T09:14:39.171Z',
+              'published': '2021-04-19T09:14:39.171Z',
+              'created': '2021-04-19T09:14:39.171Z',
+              'updated': '2021-04-19T09:14:39.171Z',
+            }
+    NoContent:
+      description: 'The post has been successfully removed from the system.'
+    PostUpdated:
+      description: 'The post has been successfully updated. Returns the recently updated post.'
+      content:
+        application/json:
+          example:
+            {
+              'id': '5791e3ffd4c61f21c3df8b93',
+              'channelID': '5791e3ffd4c61f21c3df8b92',
+              'externalID': 'your-unique-external-id',
+              'contents':
+                {
+                  'en_US':
+                    {
+                      'content': '<p>Here is HTML.</p>',
+                      'image':
+                        {
+                          'original':
+                            {
+                              'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                              'width': 1900,
+                              'height': 1069,
+                              'size': 753886,
+                            },
+                        },
+                      'teaser': 'Teaser is text only.',
+                      'title': 'The Title',
+                    },
+                  'de_DE':
+                    {
+                      'content': '<p>Hier steht HTML.</p>',
+                      'image':
+                        {
+                          'original':
+                            {
+                              'url': 'https://cdn.eyo.net/production/image/upload/v1618901827/dw7RPe9RlHo9kbfLoZREiaq1L1po9LVJVSfMBf2Furaa2wLm0aySm0yXm0N2pQ7iYjUG5tLZRzXur48FL7NoYzFrB0I0WnEUfKdqe8RtastLOLFTBPwmDfHKgkmJhrzogWmcln7FDUZcTDZKHrmRjZFf4QKvURY7qZ7GBm3sDELVYHEdDt9mEnhfLdWwKBTh/ocean.jpeg',
+                              'width': 1900,
+                              'height': 1069,
+                              'size': 753886,
+                            },
+                        },
+                      'teaser': 'Teaser ist nur normaler Text',
+                      'title': 'Ein Titel',
+                    },
+                },
+              'campaignId': '602bce34e11096566faf4263',
+              'planned': '2021-04-19T09:14:39.171Z',
+              'published': '2021-04-19T09:14:39.171Z',
+              'created': '2021-04-19T09:14:39.171Z',
+              'updated': '2021-04-19T09:14:39.171Z',
+            }
+    ResendCreatedResponse:
+      description: The notification was created successfully.
+      content:
+        application/json:
+          example:
+            {
+              'email': false,
+              'push': true,
+              'recipients': 'ALL',
+              'contents':
+                {
+                  'en_US': { 'text': 'Custom notification text.' },
+                  'de_DE': { 'text': 'Angepasster Benachrichtigungstext.' },
+                },
+            }
+    AcknowledgementsResponse:
+      description: Returns a list of acknowledgements.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                description: 'Array containing acknowledgement data'
+                type: array
+                items:
+                  $ref: '#/components/schemas/Acknowledgement'
+              total:
+                description: 'The total number of acknowledgements for this post.'
+                type: object
+              limit:
+                description: 'The amount of items that should be returned.'
+                type: object
+              cursor:
+                description: 'Paging cursor to load the next batch of items.'
+                type: object
+          example:
+            {
+              'total': 42,
+              'limit': 1,
+              'data':
+                [
+                  {
+                    'parentID': '6722478fe8edf20ffffba3b1',
+                    'userID': '6622364fb6cddf3acf6d46da',
+                    'id': '67852d5a99affd0e4a535c2c',
+                    'created': '2025-01-01T12:00:00.000Z',
+                  },
+                ],
+              'cursor': 'MTczNjc4MTE0NjU2Mw==__dHJ1ZQ==',
+            }
+
+  schemas:
+    Acknowledgement:
+      type: object
+      properties:
+        parentID:
+          description: The Id of the post this acknowledgement refers to.
+          type: string
+        userID:
+          description: The Id of the user who acknowledged the post.
+          type: string
+        id:
+          description: The Id of the acknowledgement.
+          type: string
+        created:
+          description: The date and time when the acknowledgement was created.
+          type: string
+    BasicPost:
+      type: object
+      properties:
+        externalID:
+          description: Optional external identifier to easily reference this entity later. Allowed characters for the externalID are a-z (lower case), 0-9, _ and -.
+          type: string
+        planned:
+          description: |
+            Planned post at the given date and time.
+          oneOf:
+            - type: string
+              description: |
+                Planned post at the given date and time in Format [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) (E.g. `2021-04-19T10:00:00.000Z`).
+                If the post is published or scheduled (published date != null) then planned date is set to published date,
+                at this point any provided value of planned date will be ignored and published date will be used for this field.
+              format: date-time
+            - type: 'null'
+              description: |
+                There are multiple states and transitions possible:
+                - Draft (`planned == null, published == null`) -> Planned (`planned(<source>)`) `published == null`
+                - Draft (`planned == null, published == null`) -> Scheduled/Published (`published(<source>)`) `planned == published`.
+                At this post if even planned date is provided, this value will be ignored, and published date will be used for planned field
+                - Planned (`planned == <time>, published == null`) -> Scheduled/Published (`published(<source>)`) `planned == published`
+                - Planned (`planned == <time>, published == null`) -> Draft (`planned(null), published(null)`)
+                - Scheduled/Published (`planned == published or null, published == <time>`) -> Planned(`published(null)`) `planned == previous published time`
+                - Scheduled/Published (`planned == published or null, published == <time>`) -> Draft (`planned(null), published(null)`)
+        contents:
+          type: object
+          description: Contains a set of locale based keys, like "en_US" or "de_DE" with content fields for this language.
+          properties:
+            en_US:
+              type: object
+              description: A locale name.
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  description: Title of the news post.
+                teaser:
+                  type: string
+                  description: Teaser for this news post, which will be used in notifications and as teaser in the news feed, among other things.
+                content:
+                  type: string
+                  description: The main content of the news post. Can contain html.
+                image:
+                  type: string
+                  description: URL that refers to the image that will be used as primary media of the news post. Will be used notifications and as teaser in the news feed, among other things.
+
+    CreatePost:
+      # post object for creation only
+      allOf:
+        - $ref: '#/components/schemas/BasicPost'
+        - type: object
+          properties:
+            published:
+              description: Date of the publication.
+              oneOf:
+                - type: string
+                  description: Immediate publication of the news post
+                  enum: ['now']
+                - type: string
+                  description: >
+                    Scheduled publication at the given date.
+                    E.g. `"2021-04-19T10:00:00.000Z"`
+                  format: date-time
+            notificationChannels:
+              description: >
+                Notification settings of the news post. Only use this property when you want to send out notifications.
+                Available options depend on the default settings of the news channel.
+                <br/><strong>Attention:</strong> When updating the news post, it will trigger a re-send of the notifications if you don't remove the property beforehand.
+              type: array
+              items:
+                type: string
+                enum: ['email', 'push']
+          required:
+            - contents
+
+    UpdatePost:
+      # post object for update only
+      allOf:
+        - $ref: '#/components/schemas/BasicPost'
+        - type: object
+          properties:
+            id:
+              description: The identifier for this news post which was assigned at creation.
+              type: string
+            published:
+              description: Date of the publication.
+              oneOf:
+                - type: string
+                  description: Immediate publication of the news post
+                  enum: ['now']
+                - type: string
+                  description: >
+                    Scheduled publication at the given date.
+                    E.g. `"2021-04-19T10:00:00.000Z"`
+                  format: date-time
+                - type: 'null'
+                  description: |
+                    Unpublish this news post immediately.
+                    There are multiple cases possible together with planned date value:
+                    - Scheduled/Published (`planned == published or null, published == <time>`) -> Planned(`published(null)`) `planned == previous published time`
+                    - Scheduled/Published (`planned == published or null, published == <time>`) -> Draft (`planned(null), published(null)`)
+
+    ResendCreateNotification:
+      type: object
+      required:
+        - email
+        - push
+        - recipients
+      properties:
+        email:
+          description: Send emails for this notification.
+          type: boolean
+        push:
+          description: Send push notifications for this notification.
+          type: boolean
+        recipients:
+          description: Define the target audience for the notification.
+          type: string
+          enum: ['all', 'unread', 'acknowledged']
+        contents:
+          description: >
+            Optional custom notification text for each post localization.
+            If left empty the post content is used.
+          type: object
+          additionalProperties:
+            description: Locale like "en_US" or "de_DE".
+            type: object
+            properties:
+              text:
+                description: Custom notification text
+                type: string
+            example:
+              de_DE: { text: 'Deutsch' }
+              en_US: { text: 'German' }
+
+    CampaignIdField:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          deprecated: true
+          read-only: true
+          description: |
+            This field is read-only and will be completely removed on November 1, 2025.
+            To assign or unassign post from campaigns, use [campaign reference](https://developers.staffbase.com/api/api-campaigns/#tag/campaignsreferences) in Campaigns API.
+
+            Indicates the identifier of the campaign to which the post is assigned. If `null`, the post is not assigned to any campaign.
+
+    PostSearchResult:
+      type: object
+      properties:
+        authorID:
+          description: The unique identifier of the user who created the post.
+          type: string
+        branchID:
+          description: The unique identifier of the branch the post belongs to.
+          type: string
+        channelID:
+          description: The unique identifier of the channel the post belongs to.
+          type: string
+        contents:
+          description: The contents of the post in different languages.
+          type: object
+          properties:
+            en_US:
+              description: The contents of the post in English.
+              type: object
+              properties:
+                title:
+                  description: The title of the post in English.
+                  type: string
+                content:
+                  description: The content of the post in English.
+                  type: string
+                image:
+                  description: The image of the post in English.
+                  type: object
+                  properties:
+                    original:
+                      description: The original image of the post in English.
+                      type: object
+                      properties:
+                        width:
+                          description: The width of the image in pixels.
+                          type: integer
+                        height:
+                          description: The height of the image in pixels.
+                          type: integer
+                        size:
+                          description: The size of the image in bytes.
+                          type: integer
+                        format:
+                          description: The format of the image.
+                          type: string
+                        mimeType:
+                          description: The mime type of the image.
+                          type: string
+                        url:
+                          description: The URL of the image.
+                          type: string
+            de_DE:
+              description: The contents of the post in German.
+              type: object
+              properties:
+                title:
+                  description: The title of the post in German.
+                  type: string
+                content:
+                  description: The content of the post in German.
+                  type: string
+        notificationChannels:
+          description: The notification channels the post is sent to.
+          type: array
+          items:
+            type: string
+            enum: ['email', 'push']
+        highlighted:
+          description: Whether the post is highlighted.
+          type: boolean
+        highlightingAllowed:
+          description: Whether highlighting is allowed.
+          type: boolean
+        weight:
+          description: The weight of the post.
+          type: integer
+        hashtags:
+          description: The hashtags of the post.
+          type: array
+          items:
+            type: string
+        contentType:
+          description: The content type of the post.
+          type: string
+          enum: ['articles', 'pictures', 'updates']
+        acknowledgingAllowed:
+          description: Whether acknowledging is allowed.
+          type: boolean
+        acknowledgingEnabled:
+          description: Whether acknowledging is enabled.
+          type: boolean
+        commentingAllowed:
+          description: Whether commenting is allowed.
+          type: boolean
+        commentingEnabled:
+          description: Whether commenting is enabled.
+          type: boolean
+        layout:
+          description: The layout of the post.
+          type: object
+          properties:
+            primaryMedia:
+              description: The primary media of the post.
+              type: string
+        likingAllowed:
+          description: Whether liking is allowed.
+          type: boolean
+        likingEnabled:
+          description: Whether liking is enabled.
+          type: boolean
+        sharingAllowed:
+          description: Whether sharing is allowed.
+          type: boolean
+        sharingEnabled:
+          description: Whether sharing is enabled.
+          type: boolean
+        internalSharingAllowed:
+          description: Whether internal sharing is allowed.
+          type: boolean
+        internalSharingEnabled:
+          description: Whether internal sharing is enabled.
+          type: boolean
+        externalSharingAllowed:
+          description: Whether external sharing is allowed.
+          type: boolean
+        externalSharingEnabled:
+          description: Whether external sharing is enabled.
+          type: boolean
+        created:
+          description: The creation date of the post.
+          type: string
+          format: date-time
+        updated:
+          description: The update date of the post.
+          type: string
+          format: date-time
+        published:
+          description: The publication date of the post.
+          type: string
+          format: date-time

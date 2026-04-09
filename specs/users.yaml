@@ -1,0 +1,1565 @@
+openapi: 3.0.0
+info:
+  title: 'User API'
+  version: 2026.04.02
+  contact:
+    email: support@staffbase.com
+  description: Invite new users and request, edit, or delete existing ones.
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+tags:
+  - name: 'Users'
+    description: 'Endpoints for managing users.'
+  - name: 'User Sync'
+    description: 'Endpoints for synchronizing users.'
+  - name: 'User'
+    description: 'Endpoints for managing a specific user.'
+  - name: 'User Groups'
+    description: 'Endpoints for managing groups of a specific user.'
+  - name: 'User Visible Groups'
+    description: 'Endpoints for managing visible groups of a specific user.'
+  - name: 'User Recovery'
+    description: 'Endpoints for managing user recovery.'
+  - name: 'User Sessions'
+    description: 'Endpoints for managing user sessions.'
+paths:
+  '/users':
+    get:
+      operationId: GetUsers
+      summary: List users
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint returns all users on the platform with their available data.
+
+        <div class="sb-box sb-box--note">
+           For more advanced searches, use the <a href='https://developers.staffbase.com/api/api-user/#tag/Users/operation/searchUsersOfBranch' target='_blank' rel='noopener noreferrer'>search user endpoint</a>.
+        </div>
+
+      x-staffbase-versions:
+        - id: v1
+          label: production
+        - id: v2
+          label: production
+      tags:
+        - Users
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Limit1000'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Get a list of users.
+          content:
+            application/vnd.staffbase.accessors.users.v2+json:
+              x-staffbase-endpoint-version: v2
+              schema:
+                $ref: '#/components/schemas/Users'
+            application/json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/ReturnUsers'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+    post:
+      operationId: InviteUser
+      summary: Invite new users
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint invites a new user to the platform.
+      tags:
+        - Users
+      x-staffbase-versions:
+        - id: v1
+          label: production
+        - id: v2
+          label: production
+      requestBody:
+        content:
+          application/vnd.staffbase.accessors.user-invite.v2+json:
+            x-staffbase-endpoint-version: v2
+            schema:
+              $ref: '#/components/schemas/UserInvite'
+            examples:
+              UserWithUsername:
+                summary: User with a username
+                description: Creates a user with all required fields and a username.
+                value:
+                  userName: user1234
+                  role: reader
+                  locale: en_US
+              UserWithEmail:
+                summary: User with an email address
+                description: Creates a user with all required fields and an email address.
+                value:
+                  email: id1234@example.com
+                  role: reader
+                  locale: en_US
+              UserWithExternalId:
+                summary: User with an external identifier
+                description: Creates a user with all required fields and an external identifier.
+                value:
+                  externalId: id1234
+                  role: reader
+                  locale: en_US
+              UserWithMinimum:
+                summary: User with minimum info
+                description: Creates a user with just required fields.
+                value:
+                  role: reader
+                  locale: en_US
+              UserWithProfile:
+                summary: User with some profile data
+                description: Creates a user with just mandatory fields and profile data.
+                value:
+                  profile:
+                    firstName: John
+                    lastName: Doe
+                    department: Engineering
+                  role: reader
+                  locale: en_US
+          application/json:
+            x-staffbase-endpoint-version: v1
+            schema:
+              $ref: '#/components/schemas/CreateUser'
+            examples:
+              inviteUserWithMailAndExternalID:
+                $ref: '#/components/examples/InviteUserWithMailAndExternalID'
+
+      responses:
+        '201':
+          description: New user created
+          content:
+            application/vnd.staffbase.accessors.user.v3+json:
+              x-staffbase-endpoint-version: v2
+              schema:
+                $ref: '#/components/schemas/User'
+            application/json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/CreateUserInMarketingResponse'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+  '/users/search':
+    get:
+      operationId: searchUsersOfBranch
+      summary: Search users
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint searches users on the platform based on the parameters given.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - Users
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Filter'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeProfile'
+      responses:
+        '200':
+          description: Get a list of users that match the given search filters.
+          content:
+            application/vnd.staffbase.accessors.users-search.v1+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/UsersSearch'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+  '/users/{userId}':
+    get:
+      operationId: GetSpecificUser
+      summary: Return a user
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint returns a single user based on the user's identifier.
+
+      x-staffbase-versions:
+        - id: v1
+          label: production
+        - id: v2
+          label: production
+      tags:
+        - User
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/IncludeProfile'
+      responses:
+        '200':
+          description: Get a single user by the identifier.
+          content:
+            application/vnd.staffbase.accessors.user.v3+json:
+              x-staffbase-endpoint-version: v2
+              schema:
+                $ref: '#/components/schemas/User'
+            application/json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/SingleUserWithAvatar'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      operationId: DeleteUser
+      summary: Delete a user
+      security:
+        - AdministrativeToken: []
+      description: >
+        This endpoint deletes a user from the platform. Deleted user accounts cannot be restored by administrators or Staffbase. To regain access, a new user account must be created. Constraint: The last remaining administrator on the platform cannot be deleted.
+
+      tags:
+        - User
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '202':
+          description: 'This is the legacy response. Switch to new version. The user has been successfully removed from the platform. The status code is returned without a payload.'
+          content:
+            application/json:
+              schema: {}
+        '204':
+          description: User deleted.
+          content:
+            application/vnd.staffbase.accessors.user-delete.v2+json:
+              schema: {}
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/NoAdmin'
+    patch:
+      operationId: updateUser
+      summary: Update a user
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint partially updates user properties. Provide only the properties you want to update. This method replaces the <a href='https://developers.staffbase.com/api/api-user#tag/User/operation/UpdateUser' target='_blank' rel='noopener noreferrer'>PUT method</a>.
+         </div>
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - User
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        content:
+          application/vnd.staffbase.accessors.user-update.v1+json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/vnd.staffbase.accessors.user.v3+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: UpdateUser
+      summary: Update a user
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint updates a user by an incremental update.
+        <div class="sb-box sb-box--alert">
+         This is a legacy endpoint and is planned to be <a href='https://developers.staffbase.com/concepts/api-versioning/' target='_blank' rel='noopener noreferrer'>deprecated</a> in the future. Use the <a href='https://developers.staffbase.com/api/api-user#tag/User/operation/updateUser' target='_blank' rel='noopener noreferrer'>PATCH method</a> instead.
+        </div>
+
+        See also further details on example use cases: <a href='https://developers.staffbase.com/use-cases/update-profilefields-via-userapi/' target='_blank' rel='noopener noreferrer'>Update user standard fields</a>,
+        <a href='https://developers.staffbase.com/use-cases/update-avatar-via-userapi/' target='_blank' rel='noopener noreferrer'>Update user avatar</a> and
+        <a href='https://developers.staffbase.com/use-cases/offboarding-users/#deactivate-user-accounts' target='_blank' rel='noopener noreferrer'>Deactivate a user</a>.
+
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - 'User'
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUser'
+            examples:
+              simpleUpdateOfSomeStandardFields:
+                $ref: '#/components/examples/SimpleUpdateOfSomeStandardFields'
+
+      responses:
+        '200':
+          $ref: '#/components/responses/UserUpdated'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/users/{userId}/groups':
+    get:
+      operationId: GetGroupsOfUser
+      summary: List groups of a user
+      security:
+        - AdministrativeToken: []
+      description: This endpoint returns a list of groups the requested user is a member of.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - 'User Groups'
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Limit100'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/UserGroupOrder'
+      responses:
+        '200':
+          description: 'Returns a list of groups.'
+          content:
+            application/json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/ReturnGroups'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/users/{userId}/groups/search':
+    get:
+      operationId: GetUserGroups
+      summary: Get a user's groups
+      security:
+        - AdministrativeToken: []
+      description: This endpoint returns the groups of a user sorted by their creation date and can search by group name. It can be called by admins and group admins.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - 'User Groups'
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Get the groups of a user.
+          content:
+            application/vnd.staffbase.accessors.user.groups-search.v1+json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: './groupsapi.yaml#/components/schemas/GroupsSearch'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/users/{userId}/groups/visible':
+    get:
+      operationId: GetVisibleGroupsOfUser
+      summary: List visible groups a user
+      security:
+        - AdministrativeToken: []
+      description: This endpoint returns a list of groups the user is a member of. Groups are filtered by <a href="https://support.staffbase.com/hc/en-us/articles/360010803979-Types-of-User-Groups" target="_blank">type</a> and conditional groups are omitted.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - 'User Visible Groups'
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/VisibleGroupsQuery'
+        - $ref: '#/components/parameters/Limit100'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/UserGroupOrder'
+      responses:
+        '200':
+          description: 'Returns a list of groups, that are visible to the user.'
+          content:
+            application/json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                $ref: '#/components/schemas/ReturnGroups'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/users/{userId}/recovery':
+    post:
+      operationId: UserRecovery
+      summary: Send recovery email
+      security:
+        - AdministrativeToken: []
+      description: This endpoint sends an email to the specified user to recover their account.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - 'User Recovery'
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '202':
+          description: 'The recovery mail was successfully sent to the user.'
+          x-staffbase-endpoint-version: v1
+        '400':
+          $ref: '#/components/responses/NoRecovery'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/users/{userId}/sessions':
+    delete:
+      operationId: DeleteUserSessions
+      summary: Log a user out
+      security:
+        - AdministrativeToken: []
+      description: This endpoint invalidates all active sessions that belong to the given user.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - 'User Sessions'
+      #parameters: Staffbase User ID or external ID of user
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '202':
+          description: 'The user has been successfully logged out of all active sessions. The status code is returned without a payload.'
+          x-staffbase-endpoint-version: v1
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/users/sync':
+    get:
+      operationId: Sync
+      summary: List users by timestamp
+      security:
+        - AdministrativeToken: []
+      description: This endpoint returns users in order of their updated timestamp along with a cursor to continue after the latest returned users.
+      x-staffbase-versions:
+        - id: v1
+          label: production
+      tags:
+        - User Sync
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - $ref: '#/components/parameters/Limit1000'
+      responses:
+        '200':
+          description: A list of user records with pagination links
+          content:
+            application/json:
+              x-staffbase-endpoint-version: v1
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SingleUserWithAvatarSync'
+                  links:
+                    type: object
+                    properties:
+                      next:
+                        type: object
+                        properties:
+                          method:
+                            type: string
+                            example: GET
+                          resource:
+                            type: string
+                            format: uri
+                            example: 'https://example.staffbase.com/api/users/sync/'
+                          params:
+                            type: object
+                            properties:
+                              limit:
+                                type: integer
+                                example: 3
+                              cursor:
+                                type: string
+                                example: 'MTY2Mzg0ODAzNDA5Mw==__NjMyYzRlNjEzZTYzYTkxOTA4MGNlOTQx__dHJ1ZQ=='
+                              includeDelete:
+                                type: boolean
+                                example: false
+                          href:
+                            type: string
+                            format: uri
+                            example: 'https://example.staffbase.com/api/users/sync?limit=3&cursor=MTY2Mzg0ODAzNDA5Mw%3D%3D__NjMyYzRlNjEzZTYzYTkxOTA4MGNlOTQx__dHJ1ZQ%3D%3D&includeDelete=false'
+        '401':
+          $ref: '#/components/responses/NoToken'
+        '403':
+          $ref: '#/components/responses/NoPermission'
+
+components:
+  securitySchemes:
+    AdministrativeToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access level in the following format is required:  `Basic {API_Token}`
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The unique identifier automatically generated by the Staffbase platform or the externalID, if it is added for the user.
+    Query:
+      name: query
+      in: query
+      schema:
+        type: string
+      description: A string that is used for searching in any profile field available for users, such as firstname, lastname, or location. You can combine this with the filter parameter if needed.
+    IncludeDeleted:
+      name: includeDelete
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: >
+        If set to `true`, the response will also include users that have been deleted.
+        Only users that have been deleted in the last 30 days are included.
+        This is useful for synchronizing users with an external system.
+    IncludeProfile:
+      name: includeProfile
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: false
+      description: Switch to include the user profile data in the response.
+    Cursor:
+      name: cursor
+      in: query
+      x-staffbase-versions: [v2]
+      schema:
+        type: string
+      description: >
+        A string as encoded cursor information to the next data page.
+        <strong> Note:</strong> This replaces the non-performant `offset` pagination and is only available in the latest endpoint versions, not in older versions.
+    VisibleGroupsQuery:
+      name: query
+      in: query
+      schema:
+        type: string
+      description: A string that is used for searching groups by name.
+    Filter:
+      name: filter
+      in: query
+      schema:
+        type: string
+      description: >
+        Content filter in **SCIM notation**. You can combine this with the query parameter if needed.
+        For more details see our guide for the <a href="/references/user-api-filters/" target="_blank">filter parameter</a>.
+    Limit100:
+      name: limit
+      in: query
+      schema:
+        type: number
+        default: 100
+        maximum: 100
+      description: 'The amount of items that should be returned.'
+    Limit1000:
+      name: limit
+      in: query
+      schema:
+        type: number
+        default: 100
+        maximum: 1000
+      description: 'The amount of items that should be returned.'
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: number
+        default: 100
+        minimum: 1
+        maximum: 1000
+      description: 'The amount of items that should be returned.'
+    Offset:
+      name: offset
+      in: query
+      x-staffbase-versions: [v1]
+      schema:
+        type: number
+        default: 0
+        maximum: 800000
+      description: >
+        Define an offset for getting the items starting at this number.
+        Currently, the maximum offset is 800,000.
+        If you need to access more than 800,000 items, please use the user sync API instead.
+        <strong>Note</strong>: In the latest versions of some endpoints, cursor-based pagination is available instead of offset pagination for improved performance.
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum:
+          - created_ASC
+          - created_DESC
+          - lastName_ASC_firstName_ASC
+          - updated_DESC
+          - activated_DESC
+          - relevance_DESC
+        default: created_ASC
+      description: Sort users by a specific field.
+    UserGroupOrder:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [created_DESC, name_ASC, updated_DESC]
+        default: 'name_ASC'
+      description: Sort groups by a specific field.
+
+  examples:
+    SimpleUpdateOfSomeStandardFields:
+      summary: 'Update standard fields'
+      value: { department: 'Marketing', emails/primary: 'mike.smith@example.com' }
+    InviteUserWithMailAndExternalID:
+      summary: 'Invite a user with email and external identifier'
+      value:
+        {
+          firstName: 'Mike',
+          lastName: 'Smith',
+          email: 'mike.smith@example.com',
+          externalID: '209tz9hgbrevkmfkq03j',
+          inviteMessage: 'Welcome to our App!',
+          sendMail: false,
+        }
+
+  responses:
+    NoToken:
+      description: 'This occurs when a valid token is missing.'
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: 'This endpoint requires authentication.'
+            type: 'NotLoggedInException'
+    NoPermission:
+      description: 'This occurs when the used token has not the required permissions to perform this action.'
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: 'Access to branch [null] is restricted. You are trying to perform an operation that exceeds the access level.'
+            type: 'AccessDeniedException'
+    NotFound:
+      description: 'This occurs when the requested resource does not exist.'
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: "User '5791e3ffd4c61f21c3df8b9' could not be found."
+            type: 'NotFoundException'
+    NoRecovery:
+      description: "Password recovery is not possible for this user. This happens when the user has no email address set or when the app configuration doesn't allow password recovery."
+    NoAdmin:
+      description: 'Your branch needs at least one admin.'
+
+    UserUpdated:
+      description: 'The user has been successfully updated.'
+      content:
+        application/json:
+          example:
+            {
+              'config': { 'locale': 'en_US' },
+              'created': '2021-02-28T09:39:44.431Z',
+              'department': 'Marketing',
+              'emails': [{ 'value': 'mike.smith@example.com', 'primary': true }],
+              'externalID': '209tz9hgbrevkmfkq03j',
+              'firstName': 'Mike',
+              'groupIDs': [],
+              'id': '603b64e00c3fdb29134eb89b',
+              'lastName': 'Smith',
+              'location': 'London',
+              'mandatoryGroupIDs': ['5f69df13f537d14b8374a733', '60955d000c6cf823e3f6d75a'],
+              'phoneNumber': '+44 20 7946 0438',
+              'position': Manager,
+              'profile':
+                {
+                  'firstName': 'Mike',
+                  'lastName': 'Smith',
+                  'phoneNumber': '+44 20 7946 0438',
+                  'publicEmailAddress': 'public@example.org',
+                  'location': 'London',
+                  'position': Manager,
+                  'avatar': null,
+                  'department': null,
+                  'costcenter': '1337',
+                },
+              'publicEmailAddress': 'public@example.org',
+              'role': { 'type': 'admin' },
+              'tags': ['csv_import:newyork', 'profile:jobtype:accountant', 'location:NYC'],
+              'userName': { 'value': 'john.doe', 'providerID': 'staffbase' },
+              'status': 'deactivated',
+              'updated': '2021-03-02T09:39:44.441Z',
+            }
+
+  schemas:
+    CreateUser:
+      description: Schema to create a user
+      type: object
+      title: Schema to create a user
+      allOf:
+        - properties:
+            # left out branchRole, since this is kinda Deprecated.
+            department:
+              description: The department of the user. Value will be also set to `profile.department`.
+              type: string
+            emails/primary:
+              description: The primary email of the user. When a new user has signed up and set the primary email themselves, that email can not be changed via API afterwards. Has to be unique per application.
+              type: string
+            externalID:
+              description: >
+                This id can be set as an external id to identify the user in your organisation. Therefore, this property needs to be unique, too.
+                It is recommended to **not modify this id** once set - to avoid duplication of users. See also our Support article
+                <a href="https://support.staffbase.com/hc/en-us/articles/360020766759-Identifiers-for-Your Users-in-the-Staffbase-Platform" target="_blank">
+                Identifiers for Your Users in the Staffbase Platform</a>. The externalID is only visible to the admin.
+              type: string
+            firstName:
+              description: The first name of the user.
+              type: string
+            inviteMessage:
+              description: Optional message to be included in the invitation mail, when inviting a new user to the App.
+              type: string
+            lastName:
+              description: The last name of the user.
+              type: string
+            location:
+              description: The location of the user. Value will be also set to `profile.location`.
+              type: string
+            mandatoryGroupIDs:
+              description: >
+                A set of groups where this user may not unsubscribe from. Needs user management rights to execute.
+                See the <a href="https://support.staffbase.com/hc/en-us/sections/360003247419-Mandatory-Group-Management" target="_blank">
+                mandatory group management section</a> on our support portal.
+              type: array
+              items:
+                type: string
+            publicEmailAddress:
+              description: The public email address of the user. Value will be also set to `profile.publicEmailAddress`. This email address will not be used to send information to the user. It is only shown in the user profile.
+              type: string
+            phoneNumber:
+              description: The phone number of the user. Value will be also set to `profile.phoneNumber`.
+              type: string
+            position:
+              description: The position of the user. Value will be also set to `profile.position`.
+              type: string
+            profile:
+              $ref: '#/components/schemas/UserProfile'
+            recoveryCode:
+              description: >
+                The recovery code of a user to reset the password. See the <a href="https://support.staffbase.com/hc/en-us/sections/360002122511-Account-Recovery"
+                target="_blank">account recovery section</a> on our support portal. The recovery code does not follow the password policy
+                defined for the App. Use `recoveryCodeExpires` to set an expiration date.
+              type: string
+            recoveryCodeExpires:
+              description: Expiration date of the recovery code.
+              type: number
+            role:
+              description: >
+                The role of the user. See also <a href="/basic-concepts/role-type/#role-type" target="_blank">
+                User Role Type</a>.
+              type: object
+              # Can not be set here, else UI rendering breaks for some reason
+              properties:
+                type:
+                  type: string
+            secret:
+              description: >
+                The secret of the user. This parameter cannot be changed anymore when the user status has changed from pending to activated.
+                If no secret property is provided, we will auto-generate a secret based on the password policy of your App.
+                In case you create users without an identifier like email or userName, the <b>secret</b> for those users will be handled as an access code which
+                has to be <b>unique</b>. See also our articles <a href="https://support.staffbase.com/hc/en-us/articles/360002609791-Onboarding-with-an-Access-Code"
+                target="_blank">Onboarding with an Access Code</a> and
+                <a href="https://support.staffbase.com/hc/en-us/articles/360010062120-Adding-Users-Manually-via-Access-Code" target="_blank">Adding Users Manually via Access Code</a>.
+              type: string
+            sendMail:
+              description: >
+                This property determines if an email invitation is sent out from the Staffbase platform to the primary email address of a pending user. Only set this property to `true` when the invitation email is intended.
+                If the user is equipped with an email you can send an email invitation to the new user by setting the *sendMail* parameter to `true`. The user receives an email to sign up for the app.
+                <div class="sb-box sb-box--tip">
+                When the <span class="mdx-code">sendMail</span> parameter is not included or specified in the request, by default it is set with the value <span class="mdx-code">true</span>. If you do not want the email invitation to be sent out, set the <span class="mdx-code">sendMail</span> parameter with the value <span class="mdx-code">false</span>.  </div>
+                See the <a href="/basic-concepts/user-model" target="_blank">user model</a> for more information on all available properties.
+              example: false
+              type: boolean
+            tags:
+              description: >
+                A set of tags for this user for easier access.
+                When a user gets imported via CSV, for example, we can tag
+                the user with some attributes. This is useful, for example,
+                for managing <a href="https://support.staffbase.com/hc/en-us/articles/360010633120-Setting-Up-Tags-for-Conditional-Groups" target="_blank">
+                conditional groups</a>. Tags created from profile fields configured for Group Tagging cannot be altered directly via this attribute. The profile field value must be updated which will then also update the tag.
+              type: array
+              items:
+                type: string
+            userName:
+              description: The unique username a user logs in with.
+              type: string
+
+    UserAvatar:
+      type: object
+      properties:
+        original:
+          type: object
+          properties:
+            url:
+              type: string
+              example: 'https://{{sb-host}}.com/{{sb-system}}/image/upload/v1631172776/{{shortened}}/603b64e00c3fdb29134eb89b.png'
+            width:
+              type: integer
+              example: 225
+            height:
+              type: integer
+              example: 225
+            size:
+              type: integer
+              example: 4650
+            format:
+              type: string
+              example: png
+            mimeType:
+              type: string
+              example: image/png
+            created:
+              type: string
+              example: '2021-09-09T07:32:56.000Z'
+        icon:
+          type: object
+          properties:
+            url:
+              type: string
+              example: 'https://{{sb-host}}.com/{{sb-system}}/image/upload/v1631172776/{{shortened}}/603b64e00c3fdb29134eb89b.png'
+            format:
+              type: string
+              example: 'null'
+            mimeType:
+              type: string
+              example: 'null'
+        thumb:
+          type: object
+          properties:
+            url:
+              type: string
+              example: 'https://{{sb-host}}.com/{{sb-system}}/image/upload/v1631172776/{{shortened}}/603b64e00c3fdb29134eb89b.png'
+            format:
+              type: string
+              example: 'null'
+            mimeType:
+              type: string
+              example: 'null'
+
+    SingleUserWithAvatar:
+      description: A single user
+      title: A single user
+      type: object
+      allOf:
+        - properties:
+            activated:
+              type: string
+              example: '2021-07-28T06:49:15.462Z'
+            avatar:
+              $ref: '#/components/schemas/UserAvatar'
+            config:
+              type: object
+              properties:
+                locale:
+                  type: string
+                  example: en_US
+            created:
+              type: string
+              example: '2021-07-22T09:14:39.146Z'
+            department:
+              type: string
+              example: 'Development & Research'
+            emails:
+              type: array
+              items:
+                type: object
+              example: [{ value: 'john@doe.com', primary: true, providerID: 'staffbase' }]
+            externalID:
+              type: string
+              example: jd123
+            firstName:
+              type: string
+              example: John
+            groupIDs:
+              example: ['c69e7b20e6504345aa4b4938', '9e7b20e6504dfa90a4345aa3']
+            id:
+              type: string
+              example: 20e6504df8a90a4345aa4b49
+            lastName:
+              type: string
+              example: Doe
+            location:
+              type: string
+              example: Chemnitz
+            mandatoryGroupIDs:
+              example: ['c69e7b20e6504345aa4b4938']
+            phoneNumber:
+              type: string
+              example: '+491234567890'
+            position:
+              type: string
+              example: 'Developer'
+            profile:
+              allOf:
+                - properties:
+                    avatar:
+                      $ref: '#/components/schemas/UserAvatar'
+                    department:
+                      type: string
+                      example: 'Development & Research'
+                    firstName:
+                      type: string
+                      example: John
+                    lastName:
+                      type: string
+                      example: Doe
+                    location:
+                      type: string
+                      example: Chemnitz
+                    phoneNumber:
+                      type: string
+                      example: '+491234567890'
+                    position:
+                      type: string
+                      example: Developer
+                    publicEmailAddress:
+                      type: string
+                      example: hi@example.com
+            publicEmailAddress:
+              type: string
+              example: hi@example.com
+            role:
+              type: object
+              properties:
+                type:
+                  type: string
+                  example: admin
+            status:
+              type: string
+              example: activated
+              description: 'This status of the user on the platform The status `contact` is only applicable if you have Staffbase Email.'
+              enum: [pending, activated, deactivated, contact]
+            updated:
+              type: string
+              example: 2021-08-16T15:15:45.668
+
+    ReturnGroups:
+      description: 'Returns a list of groups.'
+      properties:
+        total:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 100
+        offset:
+          type: integer
+          example: 0
+        data:
+          type: object
+          properties:
+            id:
+              example: '5fad53cd85ebee1b0fde6f5d'
+            externalID:
+              example: 'f8c6de49-2c08-40e4-8df8-a5aac98de43c'
+            name:
+              example: 'My awesome group'
+            type:
+              example: 'enumeration'
+            ownerID:
+              example: '20e6504df8a90a4345aa4b49'
+            users:
+              $ref: '#/components/schemas/ReturnUsers'
+
+    ReturnUsers:
+      description: 'Returns a list of users matching the query and/or filter parameters. Each user in the response matches our user model.'
+      properties:
+        total:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 100
+        offset:
+          type: integer
+          example: 0
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SingleUserWithAvatar'
+
+    UpdateUser:
+      type: object
+      properties:
+        # left out branchRole, since this is kinda Deprecated.
+        department:
+          description: The department of the user. Value will be also set to `profile.department`.
+          type: string
+        emails/primary:
+          description: The primary email of the user. When a new user has signed up and set the primary email themselves, that email can not be changed via API afterwards. Has to be unique per branch.
+          type: string
+        externalID:
+          description: >
+            This id can be set as an external id to identify the user in your organisation. Therefore, this property needs to be unique, too.
+            It is recommended to **not modify this id** once set - to avoid duplication of users. See also our Support article
+            <a href="https://support.staffbase.com/hc/en-us/articles/360020766759-Identifiers-for-Your-Users-in-the-Staffbase-Platform" target="_blank">
+            Identifiers for Your Users in the Staffbase Platform</a>. The externalID is only visible to the admin.
+          type: string
+        firstName:
+          description: The first name of the user.
+          type: string
+        inviteMessage:
+          description: Optional message to be included in the invitation mail, when inviting a new user to the App.
+          type: string
+        lastName:
+          description: The last name of the user.
+          type: string
+        location:
+          description: The location of the user. Value will be also set to `profile.location`.
+          type: string
+        mandatoryGroupIDs:
+          description: >
+            A set of groups where this user may not unsubscribe from. Needs user management rights to execute.
+            See the <a href="https://support.staffbase.com/hc/en-us/sections/360003247419-Mandatory-Group-Management" target="_blank">
+            mandatory group management section</a> on our support portal.
+          type: array
+          items:
+            type: string
+        publicEmailAddress:
+          description: The public email address of the user. Value will be also set to `profile.publicEmailAddress`. This email address will not be used to send information to the user. It is only shown in the user profile.
+          type: string
+        phoneNumber:
+          description: The phone number of the user. Value will be also set to `profile.phoneNumber`.
+          type: string
+        position:
+          description: The position of the user. Value will be also set to `profile.position`.
+          type: string
+        profile:
+          $ref: '#/components/schemas/UserProfile'
+        recoveryCode:
+          description: >
+            The recovery code of a user to reset the password. See the <a href="https://support.staffbase.com/hc/en-us/sections/360002122511-Account-Recovery"
+            target="_blank">account recovery section</a> on our support portal. The recovery code does not follow the password policy
+            defined for the App. Use `recoveryCodeExpires` to set an expiration date.
+          type: string
+        recoveryCodeExpires:
+          description: Expiration date of the recovery code.
+          type: number
+        role:
+          description: >
+            The role of the user. See also <a href="/basic-concepts/role-type/#role-type" target="_blank">
+            User Role Type</a>.
+          type: object
+          additionalProperties:
+            properties:
+              type:
+                type: string
+                description: The role type defines the role a user could have in your organisation.
+        status:
+          description: This status of the user on the platform. The status `contact` is only applicable if you have Staffbase Email.
+          type: string
+          enum: [pending, activated, deactivated, deleted, contact]
+          example: activated
+        sendMail:
+          description: This property determines if an email invitation is sent out from the Staffbase platform to the primary email address of a pending user. Only set this property to `true` when the invitation email is intended.
+          type: boolean
+        tags:
+          description: >
+            A set of tags for this user for easier access.
+            When a user gets imported via CSV, for example, we can tag
+            the user with some attributes. This is useful, for example,
+            for managing <a href="https://support.staffbase.com/hc/en-us/articles/360010633120-Setting-Up-Tags-for-Conditional-Groups" target="_blank">
+            conditional groups</a>. Tags created from profile fields configured for Group Tagging cannot be altered directly via this attribute. The profile field value must be updated which will then also update the tag.
+          type: array
+          items:
+            type: string
+        userName:
+          description: The user name of the user. Has to be unique per branch.
+          type: string
+          example: MyNewUsername1
+
+    UserProfile:
+      # see: https://swagger.io/docs/specification/data-models/dictionaries/
+      description: >
+        Fills a custom profile field. See the user model <a href="https://developers.staffbase.com/basic-concepts/user-model/" target="_blank">here</a>.
+      type: object
+      additionalProperties: true
+
+    UserDataProfile:
+      type: object
+      description: user profile data.
+      additionalProperties:
+        type: string
+
+    CreateUserInMarketingResponse:
+      description: Schema to create a user
+      type: object
+      title: Schema to create a user
+      allOf:
+        - properties:
+            branchID:
+              example: 5fb67f23dd7c407fbdd11517
+            branchRole:
+              example: WeBranchAdminRole
+            config:
+              type: object
+              properties:
+                locale:
+                  example: en_US
+                notificationSettings:
+                  type: object
+                  properties:
+                    chat:
+                      type: object
+                      properties:
+                        push:
+                          type: string
+                          example: 'true'
+                    comments:
+                      type: object
+                      properties:
+                        push:
+                          type: string
+                          example: 'true'
+                    mentions:
+                      type: object
+                      properties:
+                        push:
+                          type: string
+                          example: 'true'
+                    posts:
+                      type: object
+                      properties:
+                        push:
+                          type: string
+                          example: 'true'
+            created:
+              example: 2023-03-20T09:06:53.753Z
+            department:
+              example: Marketing
+            emails:
+              example: [{ value: 'marketing@example.com', primary: true, providerID: 'staffbase' }]
+            entityType:
+              example: user
+            externalID:
+              example: 209tz9hgbrevkmfkq03j
+            firstName:
+              example: Mike
+            groupIDs:
+              example: []
+            id:
+              example: 6418222d81275f1a9f539a56
+            inviteMessage:
+              example: Welcome to our App!
+            lastName:
+              example: Smith
+            location:
+              example: London
+            mandatoryGroupIDs:
+              example: ['5f69df13f537d14b8374a733', '60955d000c6cf823e3f6d75a']
+            phoneNumber:
+              example: '+44 20 7946 0438'
+            position:
+              example: Manager
+            publicEmailAddress:
+              example: public@example.org
+            profile:
+              properties:
+                # system profile fields
+                firstName:
+                  example: Mike
+                lastName:
+                  example: Smith
+                phoneNumber:
+                  example: '+44 20 7946 0438'
+                publicEmailAddress:
+                  example: marketing@example.com
+                location:
+                  example: London
+                position:
+                  example: Manager
+                avatar:
+                  example: null
+                department:
+                  example: Marketing
+                # custom profile field
+                costcenter:
+                  example: '1337'
+            recoveryCode:
+              type: object
+              properties:
+                expires:
+                  example: 1620638653
+                plain:
+                  example: NewRecoveryCode1234
+            role:
+              properties:
+                type:
+                  example: admin
+            secret:
+              type: object
+              properties:
+                expires:
+                  example: -1
+                plain:
+                  example: 'MyNewPassword1337!'
+            creation:
+              type: object
+              description: User creation method
+              properties:
+                type:
+                  type: string
+                  enum: [csv, direct, sso]
+                  description: Creation method
+            status:
+              description: The status of the user on the platform. The status `contact` is only applicable if you have Staffbase Email.
+              enum: [pending, activated, deactivated, contact]
+              example: pending
+            tags:
+              example: ['csv_import:newyork', 'location:NYC']
+            updated:
+              example: 2023-03-20T09:06:54.020Z
+            userName:
+              type: object
+              properties:
+                value:
+                  example: mynewusername1
+                providerID:
+                  example: staffbase
+    UsersSearch:
+      type: object
+      properties:
+        total:
+          description: total number of members
+          type: integer
+        nextCursor:
+          description: cursor to get the next data
+          type: string
+        prevCursor:
+          description: cursor to get the previous data
+          type: string
+        entries:
+          description: list of members
+          type: object
+          properties:
+            data:
+              description: list of users
+              type: array
+              items:
+                $ref: '#/components/schemas/User'
+
+    Users:
+      description: 'Returns a list of manageable users.'
+      properties:
+        nextCursor:
+          description: cursor to get the next data
+          type: string
+        prevCursor:
+          description: cursor to get the previous data
+          type: string
+        entries:
+          description: list of users
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      properties:
+        id:
+          description: unique identifier of a user
+          type: string
+        config:
+          $ref: '#/components/schemas/UserConfig'
+        createdAt:
+          description: timestamp when the user was created
+          type: string
+          format: date-time
+        activatedAt:
+          description: timestamp when the user was activated
+          type: string
+          format: date-time
+        externalId:
+          description: external identifier for a user
+          type: string
+        role:
+          description: role for permission checks
+          type: string
+        email:
+          $ref: '#/components/schemas/Email'
+        status:
+          description: The status of the user on the platform. The status `contact` is only applicable if you have Staffbase Email.
+          type: string
+          enum: [pending, activated, deactivated, contact]
+          example: activated
+        secret:
+          description: access code assigned to the user before activation
+          type: string
+        profile:
+          $ref: '#/components/schemas/UserDataProfile'
+        userName:
+          $ref: '#/components/schemas/UserName'
+      required:
+        - id
+        - createdAt
+        - status
+
+    UserInvite:
+      type: object
+      properties:
+        userName:
+          description: unique username of the user
+          type: string
+        email:
+          description: primary mail for different functionalities like login
+          type: string
+        externalId:
+          description: identifier to match with interfacing systems
+          type: string
+        role:
+          description: permission role on the platform
+          type: string
+        locale:
+          description: language setting for the specific user
+          type: string
+        profile:
+          $ref: '#/components/schemas/UserDataProfile'
+      required:
+        - role
+        - locale
+
+    UserUpdate:
+      type: object
+      properties:
+        email:
+          description: primary mail for different functionalities like login
+          type: string
+        role:
+          description: permission role for the whole branch
+          type: string
+        status:
+          description: The status of the user on the platform. The status `contact` is only applicable if you have Staffbase Email.
+          type: string
+          enum: [pending, activated, deactivated, contact]
+          example: activated
+        externalId:
+          description: external identifier for a user
+          type: string
+        profile:
+          $ref: '#/components/schemas/UserDataProfile'
+        userName:
+          description: name of the user
+          type: string
+        recoveryCode:
+          $ref: '#/components/schemas/Secret'
+        secret:
+          description: value of the password or access code
+          type: string
+        sendMail:
+          description: >
+            This property determines if an email invitation is sent out from the Staffbase platform to the primary email address of a pending user. Only set this property to `true` when the invitation email is intended.
+            If the user is equipped with an email you can send an email invitation to the new user by setting the *sendMail* parameter to `true`. The user receives an email to sign up for the app.
+            <div class="sb-box sb-box--tip">
+            When the <span class="mdx-code">sendMail</span> parameter is not included or specified in the request, by default it is set with the value <span class="mdx-code">false</span>. If you want the email invitation to be sent out, set the <span class="mdx-code">sendMail</span> parameter with the value <span class="mdx-code">true</span>.  </div>
+            See the <a href="/basic-concepts/user-model" target="_blank">user model</a> for more information on all available properties.
+          example: false
+          type: boolean
+
+    Secret:
+      type: object
+      properties:
+        plain:
+          description: value of the password or access code
+          type: string
+        expires:
+          description: time when the secret is not valid anymore or 'unlimited' when there is no expiration or 'expired' if the secret is already expired
+          type: string
+
+    UserConfig:
+      type: object
+      properties:
+        locale:
+          description: >
+            Content language locale for the specific user.
+            The locale has to be one of the <a href="/references/languages-and-locale-codes/" target="_blank">supported language locales</a>.
+            The user can <a href="https://support.staffbase.com/hc/en-us/articles/206524359-Changing-the-Language" target="_blank">update their content language</a> any time in the App or Intranet settings.
+
+          type: string
+          example: en_US
+      required:
+        - locale
+
+    UserName:
+      type: object
+      properties:
+        value:
+          description: unique username of the user
+          type: string
+        source:
+          description: source of the username
+          type: string
+          enum: [admin, user, system]
+      required:
+        - source
+
+    Email:
+      type: object
+      properties:
+        value:
+          description: primary mail of the user
+          type: string
+        source:
+          description: source of the email address
+          type: string
+          enum: [admin, user, system]
+      required:
+        - source
+
+    SingleUserWithAvatarSync:
+      description: A single user
+      title: A single user
+      type: object
+      allOf:
+        - properties:
+            activated:
+              type: string
+              example: '2021-07-28T06:49:15.462Z'
+            avatar:
+              $ref: '#/components/schemas/UserAvatar'
+            config:
+              type: object
+              properties:
+                locale:
+                  type: string
+                  example: en_US
+            created:
+              type: string
+              example: '2021-07-22T09:14:39.146Z'
+            department:
+              type: string
+              example: 'Development & Research'
+            emails:
+              type: array
+              items:
+                type: object
+              example: [{ value: 'john@doe.com', primary: true, providerID: 'staffbase' }]
+            externalID:
+              type: string
+              example: jd123
+            firstName:
+              type: string
+              example: John
+            groupIDs:
+              example: ['c69e7b20e6504345aa4b4938', '9e7b20e6504dfa90a4345aa3']
+            id:
+              type: string
+              example: 20e6504df8a90a4345aa4b49
+            lastName:
+              type: string
+              example: Doe
+            location:
+              type: string
+              example: Chemnitz
+            mandatoryGroupIDs:
+              example: ['c69e7b20e6504345aa4b4938']
+            phoneNumber:
+              type: string
+              example: '+491234567890'
+            position:
+              type: string
+              example: 'Developer'
+            profile:
+              allOf:
+                - properties:
+                    avatar:
+                      $ref: '#/components/schemas/UserAvatar'
+                    department:
+                      type: string
+                      example: 'Development & Research'
+                    firstName:
+                      type: string
+                      example: John
+                    lastName:
+                      type: string
+                      example: Doe
+                    location:
+                      type: string
+                      example: Chemnitz
+                    phoneNumber:
+                      type: string
+                      example: '+491234567890'
+                    position:
+                      type: string
+                      example: Developer
+                    publicEmailAddress:
+                      type: string
+                      example: hi@example.com
+            publicEmailAddress:
+              type: string
+              example: hi@example.com
+            role:
+              type: object
+              properties:
+                type:
+                  type: string
+                  example: admin
+            status:
+              type: string
+              example: activated
+              description: 'This status of the user on the platform The status `contact` is only applicable if you have Staffbase Email.'
+              enum: [pending, activated, deactivated, deleted, contact]
+            updated:
+              type: string
+              example: 2021-08-16T15:15:45.668

@@ -1,0 +1,538 @@
+openapi: 3.1.0
+info:
+  title: 'Quick Links API'
+  description: The Quick Links API provides methods for admins to manage Quick Links for their users.
+  contact:
+    email: support@staffbase.com
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+  version: '1.0.0'
+servers:
+  - url: https://{customer_domain}/api
+    variables:
+      customer_domain:
+        default: exampleapp.staffbase.com
+        description: The domain of the app you want to work with
+security:
+  - ApiToken: []
+paths:
+  /branch/quicklinks:
+    get:
+      summary: Get all Quick Links
+      operationId: getQuickLinks
+      tags:
+        - /branch/quicklinks
+      parameters:
+        - $ref: '#/components/parameters/Platform'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuickLinkListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Create a new Quick Link
+      operationId: createQuickLink
+      tags:
+        - /branch/quicklinks
+      requestBody:
+        $ref: '#/components/requestBodies/QuickLinkCreationPayload'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuickLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /branch/quicklinks/{quickLinkId}:
+    get:
+      summary: Get a Quick Link
+      operationId: getQuickLink
+      tags:
+        - /branch/quicklinks/{quickLinkId}
+      parameters:
+        - $ref: '#/components/parameters/QuickLinkId'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuickLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Update a Quick Link
+      operationId: updateQuickLink
+      tags:
+        - /branch/quicklinks/{quickLinkId}
+      parameters:
+        - $ref: '#/components/parameters/QuickLinkId'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuickLinkResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      requestBody:
+        $ref: '#/components/requestBodies/QuickLinkUpdatePayload'
+    delete:
+      summary: Remove a Quick Link
+      operationId: deleteQuickLink
+      tags:
+        - /branch/quicklinks/{quickLinkId}
+      parameters:
+        - $ref: '#/components/parameters/QuickLinkId'
+      responses:
+        '202':
+          description: Successfully deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    ApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access level in the following format is required:  `Basic {API_Token}`
+        [Learn more ](https://developers.staffbase.com/concepts/authentication/).
+  parameters:
+    Platform:
+      name: platform
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+          - desktop
+          - mobile
+        description: |
+          The type of platform for which you want to request the Quick Link.
+
+    QuickLinkId:
+      name: quickLinkId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The system-generated Id assigned to the Quick Link during its creation.
+      example: 5f880996b96e564265e8e852
+
+  requestBodies:
+    QuickLinkUpdatePayload:
+      description: Quick Link properties to update -  need to provide only the required properties.
+      required: true
+      content:
+        application/json:
+          examples:
+            update_priority:
+              summary: Update priority
+              description: Update the priority of a Quick Link
+              value:
+                priority: 3
+            update_link:
+              summary: Update link
+              description: Update the link of a Quick Link
+              value:
+                link: https://example.com/foobar
+            make_public:
+              summary: Make public
+              description: Make the QuickLink visible in the public area
+              value:
+                visibleInPublicArea: true
+            remove_translation:
+              summary: Remove translation
+              description: Remove the translation for a locale of a Quick Link.
+              value:
+                localization:
+                  it_IT: null
+            update_multiple:
+              summary: Update multiple properties
+              description: Update multiple properties of a Quick Link
+              value:
+                localization:
+                  en_US:
+                    name: New English Translation
+                icon: n
+                accessorIds:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+                link: https://example.com/foobar
+                priority: 3
+                visibleInPublicArea: true
+          schema:
+            $ref: '#/components/schemas/QuickLinkUpdatePayload'
+
+    QuickLinkCreationPayload:
+      description: Quick Link to Create
+      required: true
+      content:
+        application/json:
+          examples:
+            dynamic_desktop:
+              summary: Dynamic Desktop Quick Link
+              description: A dynamic Quick Link for desktop (Quick Link with MenuNodeId)
+              value:
+                platform: desktop
+                menuNodeId: 5f880996b96e564265e8e852
+            minimal_static_desktop:
+              summary: Minimal Static Desktop QuickLink
+              description: A minimal static Quick Link for desktop (QuickLink without MenuNodeId)
+              value:
+                platform: desktop
+                localization:
+                  en_US:
+                    name: Home
+                  de_de:
+                    name: Startseite
+                logo:
+                  original:
+                    url: https://example.com/foobar.png
+                accessorIds:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+                link: https://example.com/foobar
+                priority: 3
+          schema:
+            $ref: '#/components/schemas/QuickLinkCreationPayload'
+
+  schemas:
+    QuickLinkPlatform:
+      type: string
+      enum:
+        - desktop
+        - mobile
+      description: The platform the Quick Link belongs to (either desktop or mobile).
+
+    QuickLinkLocalization:
+      description: All localized content of a Quick Link - a Map of Locale to localization Object
+      type: object
+      additionalProperties:
+        description: Locale like "en_US" or "de_DE"
+        type: object
+        nullable: true
+        properties:
+          name:
+            type: string
+            description: the name of the Quick Link
+            examples:
+              - My fancy Quick Link
+        examples:
+          - name: Home
+        required:
+          - name
+
+    QuickLinkIcon:
+      type: string
+      description: A font icon used if the Quick Link has no logo
+      examples:
+        - n
+
+    QuickLinkAccessorIds:
+      type: array
+      description: |
+        The ids of the accessors that are allowed to see the Quick Link.
+        AccessorIds may be user Ids, group Ids or the branch Id.
+        If empty, the Quick Link not visible to any user.
+        Cannot be used together with menuNodeId (for menu item Quick Links, access is checked on the menu item instead).
+      items:
+        type: string
+        examples:
+          - 5f880996b96e564265e8e852
+
+    QuickLinkLink:
+      description: |
+        A href to (might be a relative internal link like /content/{id} or a full external link).
+        Cannot be used together with menuNodeId (link gets autogenerated for menu node Quick Links).
+      type: string
+      nullable: true
+      examples:
+        - https://example.com/foobar
+
+    QuickLinkPriority:
+      description: |
+        The priority of the Quick Link - Quick Links with lower priority are more likely to be displayed in the client.
+        See https://support.staffbase.com/hc/en-us/articles/360013506660-Configure-a-Quick-Link-Navigation-Bar-for-Mobile-Devices for more information how Quick Links get prioritized.
+      type: integer
+      format: int64
+      examples:
+        - 3
+
+    QuickLinkEnforceNewWindow:
+      description: Whether or not the Quick Link has to be opened in a new window or in the current window.
+      type: boolean
+      default: false
+      examples:
+        - true
+
+    QuickLinkShowIosNavBar:
+      description: |
+        If false, then if we open the link in a WebView, we hide the browsers navigation bar on iOS.
+        Can be used to prevent users from navigating within the WebView opened.
+      type: boolean
+      examples:
+        - false
+      default: true
+
+    QuickLinkVisibleInPublicArea:
+      type: boolean
+      description: |
+        Whether or not the QuickLink should be visible in the public area.
+      examples:
+        - false
+      default: false
+
+    QuickLinkMenuNodeId:
+      type: string
+      nullable: true
+      description: |
+        The id of the menu node this Quick Link is created for.
+        If this is set, the Quick Link will be created for the menu node.
+      examples:
+        - 5f880996b96e564265e8e852
+
+    QuickLinkUpdatePayload:
+      type: object
+      description: |
+        Quick Link properties to Update - only need to provide the properties you want to update (supports partial updates).
+        Changing some properties is prohibited - e.g. changing the link of a quickLink with a menuNodeId.
+        See error messages in the responses for more details, if you encounter failing requests.
+      properties:
+        platform:
+          $ref: '#/components/schemas/QuickLinkPlatform'
+        localization:
+          $ref: '#/components/schemas/QuickLinkLocalization'
+        logo:
+          $ref: '#/components/schemas/Image'
+        icon:
+          $ref: '#/components/schemas/QuickLinkIcon'
+        accessorIds:
+          $ref: '#/components/schemas/QuickLinkAccessorIds'
+        link:
+          $ref: '#/components/schemas/QuickLinkLink'
+        priority:
+          $ref: '#/components/schemas/QuickLinkPriority'
+        enforceNewWindow:
+          $ref: '#/components/schemas/QuickLinkEnforceNewWindow'
+        showIosNavBar:
+          $ref: '#/components/schemas/QuickLinkShowIosNavBar'
+        visibleInPublicArea:
+          $ref: '#/components/schemas/QuickLinkVisibleInPublicArea'
+
+    QuickLinkCreationPayload:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/QuickLinkPlatform'
+        localization:
+          $ref: '#/components/schemas/QuickLinkLocalization'
+        logo:
+          $ref: '#/components/schemas/Image'
+        icon:
+          $ref: '#/components/schemas/QuickLinkIcon'
+        accessorIds:
+          $ref: '#/components/schemas/QuickLinkAccessorIds'
+        link:
+          $ref: '#/components/schemas/QuickLinkLink'
+        priority:
+          $ref: '#/components/schemas/QuickLinkPriority'
+        enforceNewWindow:
+          $ref: '#/components/schemas/QuickLinkEnforceNewWindow'
+        showIosNavBar:
+          $ref: '#/components/schemas/QuickLinkShowIosNavBar'
+        menuNodeId:
+          $ref: '#/components/schemas/QuickLinkMenuNodeId'
+        visibleInPublicArea:
+          $ref: '#/components/schemas/QuickLinkVisibleInPublicArea'
+      required:
+        - platform
+
+    QuickLink:
+      type: object
+      properties:
+        id:
+          type: string
+          description: the id of the Quick Link
+          examples:
+            - 5f880996b96e564265e8e852
+        platform:
+          $ref: '#/components/schemas/QuickLinkPlatform'
+        localization:
+          $ref: '#/components/schemas/QuickLinkLocalization'
+        logo:
+          $ref: '#/components/schemas/Image'
+        icon:
+          $ref: '#/components/schemas/QuickLinkIcon'
+        accessorIds:
+          $ref: '#/components/schemas/QuickLinkAccessorIds'
+        link:
+          $ref: '#/components/schemas/QuickLinkLink'
+        priority:
+          $ref: '#/components/schemas/QuickLinkPriority'
+        enforceNewWindow:
+          $ref: '#/components/schemas/QuickLinkEnforceNewWindow'
+        showIosNavBar:
+          $ref: '#/components/schemas/QuickLinkShowIosNavBar'
+        menuNodeId:
+          $ref: '#/components/schemas/QuickLinkMenuNodeId'
+        visibleInPublicArea:
+          $ref: '#/components/schemas/QuickLinkVisibleInPublicArea'
+
+    Image:
+      type: object
+      properties:
+        original:
+          $ref: '#/components/schemas/ImageFormat'
+        crop:
+          $ref: '#/components/schemas/ImageFormat'
+        icon:
+          $ref: '#/components/schemas/ImageFormat'
+        thumb:
+          $ref: '#/components/schemas/ImageFormat'
+        wide:
+          $ref: '#/components/schemas/ImageFormat'
+        wide_first:
+          $ref: '#/components/schemas/ImageFormat'
+        compact:
+          $ref: '#/components/schemas/ImageFormat'
+        compact_first:
+          $ref: '#/components/schemas/ImageFormat'
+
+    ImageFormat:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          description: The url of the image.
+        width:
+          type: integer
+          format: int32
+        height:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: long
+        length:
+          type: integer
+          format: long
+        format:
+          type: string
+          format: file-extension
+        mimeType:
+          type: string
+          format: mime-type
+
+  responses:
+    Unauthorized:
+      description: __Unauthorized__ - Request not authenticated due to missing, invalid, or expired session.
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: This endpoint requires authentication.
+            type: NotLoggedInException
+
+    NotFound:
+      description: |
+        __NotFound__ - The requested entity could not be found.
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: <Entity> '<id>' could not be found.
+            type: ObjectNotFoundException
+
+    BadRequest:
+      description: |
+        __BadRequest__ - Request was not valid, maybe missing or invalid parameters. See body for more details
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: Invalid parameter detected. [parameterName="<parameter>"]
+            type: InvalidParameterException
+
+    QuickLinkResponse:
+      description: A single Quick Link
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/QuickLink'
+          examples:
+            dynamic_mobile:
+              summary: Dynamic Mobile Quick Link
+              description: A dynamic Quick Link for mobile (Quick Link with MenuNodeId)
+              value:
+                id: 5f880996b96e564265e8e852
+                platform: mobile
+                localization:
+                  en_US:
+                    name: Home
+                  de_de:
+                    name: Startseite
+                logo:
+                  original:
+                    url: https://example.com/foobar.png
+                icon: n
+                accessorIds: []
+                link: null
+                priority: 3
+                enforceNewWindow: false
+                showIosNavBar: true
+                menuNodeId: 5f880996b96e564265e8e852
+                visibleInPublicArea: false
+            static_desktop:
+              summary: Static Desktop Quic Link
+              description: A static Quick Link for desktop (Quick Link without MenuNodeId)
+              value:
+                id: 5f880996b96e564265e8e852
+                platform: desktop
+                localization:
+                  en_US:
+                    name: Home
+                  de_de:
+                    name: Startseite
+                logo:
+                  original:
+                    url: https://example.com/foobar.png
+                icon: n
+                accessorIds:
+                  - 5f880996b96e564265e8e852
+                  - 5f880996b96e564265e8e853
+                link: https://example.com/foobar
+                priority: 3
+                enforceNewWindow: false
+                showIosNavBar: true
+                menuNodeId: null
+                visibleInPublicArea: false
+
+    QuickLinkListResponse:
+      description: A list of all requested Quick Links
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuickLink'

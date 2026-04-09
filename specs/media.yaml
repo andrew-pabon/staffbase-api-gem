@@ -1,0 +1,707 @@
+openapi: '3.1.0'
+info:
+  contact:
+    email: support@staffbase.com
+  title: 'Media API'
+  description:
+    Request information for the public Media API. It documents how to upload, fetch and delete media.
+    <br> <br>
+    All end points for our Media API require authentication. To learn how authentication works with the Staffbase API please consider the [authentication section](https://developers.staffbase.com/authentication/).
+  version: '1.0.0'
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+    description: The domain of your Staffbase platform.
+tags:
+  - name: Media
+    description: Operations for media management.
+
+paths:
+  /media:
+    get:
+      operationId: GetMedia
+      tags:
+        - Media
+      summary: List media details
+      description: This endpoint lists media, sorted by their ID descending.
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnMediaResponse'
+        '400':
+          $ref: '#/components/responses/FilenameTooLongResponse'
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+    post:
+      operationId: UploadMedia
+      tags:
+        - Media
+      summary: Upload media
+      description: Uploads a file specified in the multipart body in a single request.
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                metadata:
+                  type: string
+                  description: |
+                    The type and filename of the file can be specified here as JSON. Both are optional. 
+
+                    The type which can be "image", "video", "raw" or "auto" is merely a hint to trigger additional 
+                    preprocessing for the file.
+
+                    By specifying a filename the one with which the file is uploaded can be overwritten.
+
+                    Example: { "type": "video", "fileName": "video.mp4" }
+                file:
+                  type: string
+                  format: binary
+                  description: Some arbitrary file. You can give it a name by specifying the file's name within the content disposition.
+              required:
+                - file
+      responses:
+        '200':
+          $ref: '#/components/responses/NewUploadResponse'
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+  /media/{mediumID}:
+    get:
+      operationId: GetMedium
+      tags:
+        - Media
+      summary: Get a single medium
+      description: This endpoint returns the data for a medium by its ID.
+      parameters:
+        - $ref: '#/components/parameters/mediumID'
+      responses:
+        '200':
+          $ref: '#/components/responses/ReturnMediumResponse'
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+    delete:
+      operationId: DeleteMedium
+      tags:
+        - Media
+      summary: Delete a medium
+      security:
+        - AdministrativeToken: []
+      description: This endpoint immediately removes the resource from the Staffbase and CDN servers.
+      parameters:
+        - $ref: '#/components/parameters/mediumID'
+      responses:
+        '204':
+          description: The medium and all its variants were deleted from our servers and the CDN.
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+        '403':
+          $ref: '#/components/responses/NoPermissionResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+    put:
+      operationId: ReplaceMedium
+      tags:
+        - Media
+      summary: Replace a medium
+      security:
+        - AdministrativeToken: []
+      description: |
+        This will immediately replace the resource by the one specified in the body.
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  description: |
+                    A descriptive note explaining the reason for replacing the file.
+                file:
+                  type: string
+                  format: binary
+                  description: The file that replaces the existing medium.
+              required:
+                - file
+                - note
+      parameters:
+        - $ref: '#/components/parameters/mediumID'
+      responses:
+        '204':
+          description: The medium and all its variants were replaced from the Staffbase and CDN servers.
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+        '403':
+          $ref: '#/components/responses/NoPermissionResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerErrorResponse'
+
+  /media/search:
+    get:
+      operationId: SearchMedia
+      tags:
+        - Media
+      summary: Search media
+      description: This endpoint searches for media based on the provided query parameters. <div class="sb-box sb-box--note"> This endpoint is in **Beta** and is available for early use and feedback. It may still undergo changes and improvements.</div>
+      parameters:
+        - $ref: '#/components/parameters/query'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          $ref: '#/components/responses/SearchMediaResponse'
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+        '403':
+          $ref: '#/components/responses/NoPermissionResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerErrorResponse'
+
+  /media/publish:
+    put:
+      operationId: PublishMedia
+      tags:
+        - Media
+      summary: Make media URLs public
+      security:
+        - AdministrativeToken: []
+      description: |
+        This endpoint makes media URLs publicly accessible by appending a token. This allows accessing them without having a valid session or an API token or any other form of authentication. The resulting URLs can then be shared with third parties that have otherwise no access to the Staffbase instance. Shared URLs cannot be revoked.
+      requestBody:
+        content:
+          'application/json':
+            schema:
+              $ref: '#/components/schemas/MakeUrlsPublicSchema'
+            example:
+              urls:
+                - 'https://{your_domain}/api/media/secure/external/v2/video/upload/MEDIUM_ID.mp4'
+                - 'https://{your_domain}/api/media/secure/external/v2/image/upload/MEDIUM_ID.jpeg'
+      responses:
+        '200':
+          $ref: '#/components/responses/MakeUrlsPublicResponse'
+        '401':
+          $ref: '#/components/responses/NoTokenResponse'
+        '403':
+          $ref: '#/components/responses/NoPermissionResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerErrorResponse'
+
+components:
+  parameters:
+    query:
+      name: query
+      in: query
+      description: 'A search term to filter media by filename, content, or type. For example, searching for "logo" will return all media with "logo" in the filename.'
+      schema:
+        type: string
+      example: 'logo'
+
+    cursor:
+      name: cursor
+      in: query
+      description: The cursor displayed for pagination. If a value for the parameter cursor is present in the response, a next page is available with the next items listed in it. To get the next page, the value from the current response should be provided as a cursor query parameter to the current request. If the value in the response is not present or `null`, the paginated list ends.
+      schema:
+        type: string
+      example: MC4wOjY2NWRkZjk1MzdkODE5NGNkOGJkODA3ZA==
+    sort:
+      name: sort
+      in: query
+      description: The sorting order of the results.
+      schema:
+        type: string
+        enum:
+          - relevance_desc
+          - created_asc
+          - created_desc
+        example: relevance_desc
+    limit:
+      name: limit
+      in: query
+      description: The amount of items that should be returned.
+      schema:
+        type: number
+        default: 100
+    offset:
+      name: offset
+      in: query
+      description: Define an offset for getting the items starting at this number.
+      schema:
+        type: number
+        default: 0
+    mediumID:
+      name: mediumID
+      in: path
+      required: true
+      description: The ID of the requested medium.
+      schema:
+        type: string
+
+  responses:
+    ReturnMediaResponse:
+      description: Lists the media descriptions, sorted by their ID descending.
+      content:
+        application/json:
+          example:
+            $ref: '#/components/examples/ReturnMediaResponseExample'
+          schema:
+            $ref: '#/components/schemas/ReturnMediaResponseSchema'
+    SearchMediaResponse:
+      description: The data of the returned media.
+      content:
+        application/json:
+          example:
+            data:
+              - id: '637bb61d8cc020702ce3ba16'
+                url: 'https:/mydomain.com/api/media/secure/external/v2/raw/upload/637bb61d8cc020702ce3ba16.pdf'
+            total: 1
+          schema:
+            $ref: '#/components/schemas/SearchMediaSchema'
+    FilenameTooLongResponse:
+      description: This occurs when the filename is longer than 255 characters.
+      content:
+        application/json:
+          example:
+            { 'statusCode': 400, 'message': 'The filename must not be longer than 255 characters.' }
+    ReturnMediumResponse:
+      description: Data for a medium is returned.
+      content:
+        application/json:
+          example:
+            $ref: '#/components/examples/ReturnMediumResponseExample'
+          schema:
+            $ref: '#/components/schemas/MediumSchema'
+    MakeUrlsPublicResponse:
+      description: 'OK'
+      content:
+        'application/json':
+          schema:
+            $ref: '#/components/schemas/MakeUrlsPublicSchema'
+          example:
+            urls:
+              - 'https://{your_domain}/api/media/secure/external/v2/video/upload/MEDIUM_ID.mp4&accessorId=DUMMY_ID&media_token=PUBLIC_MEDIA_TOKEN'
+              - 'https://{your_domain}/api/media/secure/external/v2/image/upload/MEDIUM_ID.jpeg&accessorId=DUMMY_ID&media_token=PUBLIC_MEDIA_TOKEN'
+
+    NoTokenResponse:
+      description: '__Unauthorized__ This may occur when a valid token is missing.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Exception'
+          example:
+            {
+              'identifier': 40102,
+              'statusCode': 401,
+              'message': 'This end point requires authentication.',
+              'type': 'NotLoggedInException',
+            }
+    NewUploadResponse:
+      description: Returns the uploaded media with its details and transformations, if available.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MediumSchema'
+          example:
+            $ref: '#/components/examples/NewUploadResponseExample'
+    NotFoundResponse:
+      description: '__Not Found__ This occurs when the requested resource does not exist.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Exception'
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: 'The requested resource could not be found.'
+            type: 'NotFoundException'
+    NoPermissionResponse:
+      description: '__Forbidden__ This occurs when the token does not have the required access level.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Exception'
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: 'Access is restricted.'
+            type: 'AccessDeniedException'
+    InternalServerErrorResponse:
+      description: '__Internal Server Error__ This occurs when an unexpected error happens on the server, preventing the request from being fulfilled.'
+      content:
+        application/json:
+          example:
+            identifier: 50001
+            statusCode: 500
+            message: 'An unexpected error occurred.'
+            type: 'InternalServerErrorException'
+
+  schemas:
+    Exception:
+      type: object
+      properties:
+        identifier:
+          type: number
+          description: The identifier of the exception
+        statusCode:
+          type: number
+          description: The status code of the exception
+        message:
+          type: string
+          description: The message of the exception
+        type:
+          type: string
+          description: The type of the exception
+    ResourceInfoSchema:
+      type: object
+      description: Contains meta information about the file
+      properties:
+        type:
+          type: string
+          description: The type of the file which can be "image", "video" or "raw"
+        bytes:
+          type: number
+          description: file size in bytes
+        width:
+          type: number
+          description: width of the file (in case that makes sense, e.g. for an image)
+        height:
+          type: number
+          description: height of the file (in case that makes sense, e.g. for an image)
+        url:
+          type: string
+          description: The URL to fetch the medium. The resource is not publicly accessible and requires authentication.
+        format:
+          type: string
+          description: The extension of the file
+        mimeType:
+          type: string
+          description: The mimetype of the file which was detected by the mediaserver
+    SearchMediaSchema:
+      type: object
+      description: The data of the returned media.
+      properties:
+        id:
+          type: string
+          description: The unique identifier of the media.
+        url:
+          type: string
+          description: URL to fetch the medium. Protected by default and requires authentication.
+
+    MediumSchema:
+      type: object
+      description: data for a medium
+      properties:
+        id:
+          type: string
+          description: ID of the medium
+        ownerID:
+          type: string
+          description: ID of the owner
+        ownerType:
+          type: string
+          description: Type of the owner ("user", "token"...)
+        publicID:
+          type: string
+          description: Mediaserver ID for the medium
+        resourceInfo:
+          $ref: '#/components/schemas/ResourceInfoSchema'
+        transformations:
+          type: object
+          description: |
+            This is a mapping of available transformations. The availability of them depends on the file type. 
+            We always try to extract a preview image ("t_preview"), independently of the existence and/or the content 
+            of the metadata part in the request. "t_preview" is given here as just an example which is available for 
+            images, videos and PDFs.
+            If "t_preview" is absent, we were unable to extract a preview for the uploaded file. If there are no 
+            pre-rendered transformations available, the "transformations" field may be completely absent in the 
+            response.
+          properties:
+            t_preview:
+              type: object
+              description: |
+                "t_preview" is the most commonly used transformation and serves as an example here for any 
+                transformation. It is mostly available for images, videos and PDFs. For further details, see description 
+                of "transformations".
+              properties:
+                transformationString:
+                  type: string
+                  description: Name of the transformation (e.g. "t_preview")
+                status:
+                  type: string
+                  description: Status of the transformation (e.g. "FINISHED")
+                resourceInfo:
+                  $ref: '#/components/schemas/ResourceInfoSchema'
+        fileName:
+          type: string
+          description: Name of the file
+        entityType:
+          type: string
+          enum:
+            - medium
+          description: type of the entity (should be always "medium" here)
+    ReturnMediaResponseSchema:
+      type: object
+      description: mediums
+      properties:
+        total:
+          type: number
+          description: total
+        limit:
+          type: number
+          description: limit
+        offset:
+          type: number
+          description: offset
+        data:
+          type: array
+          description: mediums
+          items:
+            $ref: '#/components/schemas/MediumSchema'
+    MakeUrlsPublicSchema:
+      type: 'object'
+      properties:
+        urls:
+          type: 'array'
+          items:
+            type: 'string'
+      required:
+        - 'urls'
+
+  securitySchemes:
+    AdministrativeToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with administrative access level in the following format is required:  `Basic {API_Token}`
+        [Learn more ](https://developers.staffbase.com/concepts/authentication/).
+
+  examples:
+    NewUploadResponseExample:
+      value:
+        {
+          'id': '59087db9e4b0fe32823e90d7',
+          'ownerID': '57b70544e4b02dce08bd7201',
+          'ownerType': 'user',
+          'publicID': 'DUwyQadOFvesniFtbYejtFS464F7nV5QbhGreZGE6dcFjFSVHkwIqfH2hgKkWoMuKSszjvCf6nH0s5YcvWHQykKrh70V0wDWErCb1fuTjjHY3DJGxx1semVLnetwxMimx2Jnmd053PZUawKGiF8k98b88fP44jaxH4D7a6BV9ZM1oH0S5mK7G7f9UM19KozD/oceans.mp4',
+          'resourceInfo':
+            {
+              'type': 'video',
+              'bytes': 19448241,
+              'width': 640,
+              'height': 266,
+              'url': 'https://cdn.eyo.net/production/video/upload/v1493728699/DUwyQadOFvesniFtbYejtFS464F7nV5QbhGreZGE6dcFjFSVHkwIqfH2hgKkWoMuKSszjvCf6nH0s5YcvWHQykKrh70V0wDWErCb1fuTjjHY3DJGxx1semVLnetwxMimx2Jnmd053PZUawKGiF8k98b88fP44jaxH4D7a6BV9ZM1oH0S5mK7G7f9UM19KozD/oceans.mp4',
+              'format': 'mp4',
+              'mimeType': 'video/mp4',
+              'duration': 46.5465,
+            },
+          'transformations':
+            {
+              't_preview':
+                {
+                  'transformationString': 't_preview',
+                  'status': 'FINISHED',
+                  'resourceInfo':
+                    {
+                      'type': 'image',
+                      'bytes': 16424,
+                      'width': 640,
+                      'height': 266,
+                      'url': 'https://cdn.eyo.net/production/image/upload/t_preview/v1493728699/DUwyQadOFvesniFtbYejtFS464F7nV5QbhGreZGE6dcFjFSVHkwIqfH2hgKkWoMuKSszjvCf6nH0s5YcvWHQykKrh70V0wDWErCb1fuTjjHY3DJGxx1semVLnetwxMimx2Jnmd053PZUawKGiF8k98b88fP44jaxH4D7a6BV9ZM1oH0S5mK7G7f9UM19KozD/oceans.jpeg',
+                      'format': 'jpeg',
+                      'mimeType': 'image/jpeg',
+                    },
+                },
+            },
+          'fileName': 'oceans.mp4',
+          'entityType': 'medium',
+        }
+    ReturnMediaResponseExample:
+      value:
+        {
+          'total': 695,
+          'limit': 3,
+          'offset': 0,
+          'data':
+            [
+              {
+                'id': '59030cf2e4b04bb1e8e848f3',
+                'ownerID': '57b70544e4b02dce08bd7201',
+                'ownerType': 'user',
+                'publicID': '47BBeDRiKxCB1olYblWvLKTWbO6TSna87jtEM6G3CduaOeUlfi6mAnqCVzvCwgSE0qCwuSI0DH8pTV2ZdRp63rT6lLDVn0aYMxq2LylMinxVWNwvm7IkowpcaMYa6FTEFXliZry5zllk7HlWSockIe3mhp3OZbvAh1zESsDpo9iMD2PrnRldjsMW26dx5L0t/oceans.mp4',
+                'resourceInfo':
+                  {
+                    'type': 'video',
+                    'bytes': 19448241,
+                    'width': 640,
+                    'height': 266,
+                    'url': 'https://cdn.eyo.net/production/video/upload/v1493372148/47BBeDRiKxCB1olYblWvLKTWbO6TSna87jtEM6G3CduaOeUlfi6mAnqCVzvCwgSE0qCwuSI0DH8pTV2ZdRp63rT6lLDVn0aYMxq2LylMinxVWNwvm7IkowpcaMYa6FTEFXliZry5zllk7HlWSockIe3mhp3OZbvAh1zESsDpo9iMD2PrnRldjsMW26dx5L0t/oceans.mp4',
+                    'format': 'mp4',
+                    'mimeType': 'video/mp4',
+                    'duration': 46.5465,
+                  },
+                'transformations':
+                  {
+                    't_preview':
+                      {
+                        'transformationString': 't_preview',
+                        'status': 'FINISHED',
+                        'resourceInfo':
+                          {
+                            'type': 'image',
+                            'bytes': 16424,
+                            'width': 640,
+                            'height': 266,
+                            'url': 'https://cdn.eyo.net/production/image/upload/t_preview/v1493372148/47BBeDRiKxCB1olYblWvLKTWbO6TSna87jtEM6G3CduaOeUlfi6mAnqCVzvCwgSE0qCwuSI0DH8pTV2ZdRp63rT6lLDVn0aYMxq2LylMinxVWNwvm7IkowpcaMYa6FTEFXliZry5zllk7HlWSockIe3mhp3OZbvAh1zESsDpo9iMD2PrnRldjsMW26dx5L0t/oceans.jpeg',
+                            'format': 'jpeg',
+                            'mimeType': 'image/jpeg',
+                          },
+                      },
+                  },
+                'fileName': 'oceans.mp4',
+                'entityType': 'medium',
+              },
+              {
+                'id': '59030b4ce4b04bb1e8e848e6',
+                'ownerID': '57b70544e4b02dce08bd7201',
+                'ownerType': 'user',
+                'publicID': 'RVVfBoIDk0gFWL12SyzFZqLgJfGoTQwp12Kc8NPF4wM8ZI9j9Og55xlS6uMW7FatQQzOg1Trx1zeWfBAOv3kzFbBHWauV0HgysBsg6NHqFkLQZjjO1cbd0KaqrooeueyHEXqh1QQZ2vjbAMBLfJpIctSDY4X1RywwETYzpKZ64jnVXdIYGBjhCJ1rci29QvQ/g',
+                'resourceInfo':
+                  {
+                    'type': 'pdf',
+                    'bytes': 9726,
+                    'url': 'https://cdn.eyo.net/production/raw/upload/v1493371724/RVVfBoIDk0gFWL12SyzFZqLgJfGoTQwp12Kc8NPF4wM8ZI9j9Og55xlS6uMW7FatQQzOg1Trx1zeWfBAOv3kzFbBHWauV0HgysBsg6NHqFkLQZjjO1cbd0KaqrooeueyHEXqh1QQZ2vjbAMBLfJpIctSDY4X1RywwETYzpKZ64jnVXdIYGBjhCJ1rci29QvQ/g.pdf',
+                    'format': 'pdf',
+                    'mimeType': 'application/pdf',
+                  },
+                'transformations':
+                  {
+                    't_preview':
+                      {
+                        'transformationString': 't_preview',
+                        'status': 'FINISHED',
+                        'resourceInfo':
+                          {
+                            'type': 'image',
+                            'bytes': 68145,
+                            'width': 707,
+                            'height': 1000,
+                            'url': 'https://cdn.eyo.net/production/image/upload/t_preview/v1493371724/RVVfBoIDk0gFWL12SyzFZqLgJfGoTQwp12Kc8NPF4wM8ZI9j9Og55xlS6uMW7FatQQzOg1Trx1zeWfBAOv3kzFbBHWauV0HgysBsg6NHqFkLQZjjO1cbd0KaqrooeueyHEXqh1QQZ2vjbAMBLfJpIctSDY4X1RywwETYzpKZ64jnVXdIYGBjhCJ1rci29QvQ/g.jpeg',
+                            'format': 'jpeg',
+                            'mimeType': 'image/jpeg',
+                          },
+                      },
+                  },
+                'fileName': 'g.pdf',
+                'entityType': 'medium',
+              },
+              {
+                'id': '59030a3fe4b04bb1e8e848e1',
+                'ownerID': '57b70544e4b02dce08bd7201',
+                'ownerType': 'user',
+                'publicID': 'cryAOqaNrAjK0GQRZysRqVsLno4t8qehfSWwLqjJqdzf3ujzI6waTEJP3s2IJGCq6D1ZUxKLud7xb6CmW1VMYaIA4iG0n4GSQbmUUHe61YBg0z7VkvyxD7lJ11RHtbWqzhkBGmyo0NPva0JbPS5hx8x36HIrbGpkmQo4y2WOdNzVWW3R4zYbw6YQGUPJLKZt/Auswahl_110',
+                'resourceInfo':
+                  {
+                    'type': 'image',
+                    'bytes': 32387,
+                    'width': 545,
+                    'height': 335,
+                    'url': 'https://cdn.eyo.net/production/image/upload/v1493371455/cryAOqaNrAjK0GQRZysRqVsLno4t8qehfSWwLqjJqdzf3ujzI6waTEJP3s2IJGCq6D1ZUxKLud7xb6CmW1VMYaIA4iG0n4GSQbmUUHe61YBg0z7VkvyxD7lJ11RHtbWqzhkBGmyo0NPva0JbPS5hx8x36HIrbGpkmQo4y2WOdNzVWW3R4zYbw6YQGUPJLKZt/Auswahl_110.png',
+                    'format': 'png',
+                    'mimeType': 'image/png',
+                  },
+                'transformations':
+                  {
+                    't_preview':
+                      {
+                        'transformationString': 't_preview',
+                        'status': 'FINISHED',
+                        'resourceInfo':
+                          {
+                            'type': 'image',
+                            'bytes': 32785,
+                            'width': 545,
+                            'height': 335,
+                            'url': 'https://cdn.eyo.net/production/image/upload/t_preview/v1493371455/cryAOqaNrAjK0GQRZysRqVsLno4t8qehfSWwLqjJqdzf3ujzI6waTEJP3s2IJGCq6D1ZUxKLud7xb6CmW1VMYaIA4iG0n4GSQbmUUHe61YBg0z7VkvyxD7lJ11RHtbWqzhkBGmyo0NPva0JbPS5hx8x36HIrbGpkmQo4y2WOdNzVWW3R4zYbw6YQGUPJLKZt/Auswahl_110.png',
+                            'format': 'png',
+                            'mimeType': 'image/png',
+                          },
+                      },
+                  },
+                'fileName': 'Auswahl_110.png',
+                'entityType': 'medium',
+              },
+            ],
+        }
+    ReturnMediumResponseExample:
+      value:
+        {
+          'ownerID': '5facfa749503f218b1266b96',
+          'ownerType': 'user',
+          'publicID': 'EboqjPRqSCnIJExg2Ciwhi1kTWffhFZc5pa7cqb9mH5Mkbih4oUvwGcsv52kO3Td6HV2bp6j7Ky7puUvSxOMnbwQTtiXryN1Wgk9SAsBVUvOs59IIXW3giOf42i77ygkMjnDbsk35iWvciRRXbDkMzcVWnVPSuZXmo5BSRmtoZ0OduhvQTkrif4ynsh9XxHS/example',
+          'cloud': 't1-backend',
+          'resourceInfo':
+            {
+              'type': 'image',
+              'bytes': 446089,
+              'width': 1600,
+              'height': 1071,
+              'url': 'https://cdn-de1.staffbase.com/t1-backend/image/upload/v1689324539/EboqjPRqSCnIJExg2Ciwhi1kTWffhFZc5pa7cqb9mH5Mkbih4oUvwGcsv52kO3Td6HV2bp6j7Ky7puUvSxOMnbwQTtiXryN1Wgk9SAsBVUvOs59IIXW3giOf42i77ygkMjnDbsk35iWvciRRXbDkMzcVWnVPSuZXmo5BSRmtoZ0OduhvQTkrif4ynsh9XxHS/example.jpg',
+              'format': 'jpg',
+              'mimeType': 'image/jpeg',
+            },
+          'transformations':
+            {
+              't_preview':
+                {
+                  'transformationString': 't_preview',
+                  'status': 'FINISHED',
+                  'resourceInfo':
+                    {
+                      'type': 'image',
+                      'bytes': 170535,
+                      'width': 1000,
+                      'height': 669,
+                      'url': 'https://cdn-de1.staffbase.com/t1-backend/image/upload/t_preview/v1689324539/EboqjPRqSCnIJExg2Ciwhi1kTWffhFZc5pa7cqb9mH5Mkbih4oUvwGcsv52kO3Td6HV2bp6j7Ky7puUvSxOMnbwQTtiXryN1Wgk9SAsBVUvOs59IIXW3giOf42i77ygkMjnDbsk35iWvciRRXbDkMzcVWnVPSuZXmo5BSRmtoZ0OduhvQTkrif4ynsh9XxHS/example.jpg',
+                      'format': 'jpg',
+                      'mimeType': 'image/jpeg',
+                    },
+                },
+            },
+          'fileName': 'example.jpeg',
+          'referencedBy':
+            [
+              {
+                'entityType': 'post',
+                'entityId': '64afb5e25221c8626998fa8e',
+                'spaceId': '5f9bdc381400226d9bfe7def',
+                'accessorIds': ['5f9bdc381400226d9bfe7def', '5f9be46af6cca141a3e8d021'],
+              },
+              {
+                'entityType': 'mediaLibrary',
+                'entityId': '5facfa749503f218b1266b96',
+                'spaceId': '5f9bdc381400226d9bfe7def',
+                'accessorIds': ['5facfa749503f218b1266b96'],
+              },
+            ],
+          'title': null,
+          'label': 'example.jpeg',
+          'id': '64b10bfb51335a2e8ce42a35',
+          'created': '2023-07-14T08:48:59.953Z',
+          'entityType': 'medium',
+        }

@@ -1,0 +1,128 @@
+openapi: 3.0.0
+info:
+  title: 'Tags API'
+  version: '1.0.0'
+  contact:
+    email: support@staffbase.com
+  description: Displays tags that can be used for targeting and grouping users.
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+servers:
+  - url: https://exampleapp.staffbase.com/api
+    description: Example URI - always use the host of your app instead of exampleapp.staffbase.com
+tags:
+  - name: '/tags'
+    description: 'Endpoints for managing user tag information.'
+paths:
+  '/tags':
+    get:
+      operationId: GetTags
+      summary: Get a list of user tag(s)
+      security:
+        - ReadOnlyToken: []
+      description: |
+        This API endpoint provides user tag information. The endpoint is can be used by an global administrator or a group admin.
+      tags:
+        - /tags
+      parameters:
+        - name: 'tag'
+          in: 'query'
+          description: 'Filters results by tag value. It should be in the following format: `profile:tagname:value`.'
+          required: false
+          example: 'profile:city:berlin'
+          schema:
+            type: 'string'
+        - name: 'limit'
+          in: 'query'
+          description: 'maximum tags that should be returned'
+          schema:
+            type: 'integer'
+            format: 'int32'
+            default: 50
+        - name: 'cursor'
+          in: 'query'
+          description: 'key from last request to get the next available tags'
+          required: false
+          schema:
+            type: 'string'
+      responses:
+        '200':
+          description: 'Returns a list of tags.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserTagsDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+components:
+  securitySchemes:
+    ReadOnlyToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        The API token must have at least read access to tags and must be specified in the following format: Basic {API_Token} [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  schemas:
+    UserTagDto:
+      type: 'object'
+      properties:
+        id:
+          type: 'string'
+          example: '00000020f51bb4362eee2a4d'
+          description: 'identifier for a tag'
+        value:
+          type: 'string'
+          example: 'profile:city:karlmarxstadt'
+          description: 'tag value'
+
+    UserTagsDto:
+      type: 'object'
+      properties:
+        total:
+          type: 'number'
+          example: 1
+          description: 'amount of all available tags'
+        cursor:
+          type: 'string'
+          example: 'eyJzb3J0RmllbGRWYWx1ZSI6InByb2ZpbGU6dGVzdDA5MDYyMDIzOml0aGluayIsImxhc3RJZCI6IjY0ODJjY2FjYTUyZjRhNWMyZTYyN2ZjZiJ9'
+          description: 'key to get the next available tags'
+        tags:
+          type: 'array'
+          items:
+            $ref: '#/components/schemas/UserTagDto'
+  responses:
+    Unauthorized:
+      description: __Unauthorized__ - Request not authenticated due to missing, invalid, or expired session.
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: This endpoint requires authentication.
+            type: NotLoggedInException
+
+    BadRequest:
+      description: |
+        __BadRequest__ - Request was not valid, maybe missing or invalid parameters. See body for more details
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: Invalid parameter detected. [parameterName="<parameter>"]
+            type: InvalidParameterException
+
+    AccessDenied:
+      description: __Forbidden__ - Request not authorized due to missing permissions.
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: Access denied.
+            type: AccessDeniedException

@@ -1,0 +1,279 @@
+openapi: 3.0.1
+info:
+  title: 'Installation API'
+  description: |
+    The Installation API allows you to search for and retrieve details about installations.
+    Installations are instances of plugins that have been added to your Staffbase platform.
+
+    The search results are retrieved based on the authenticated user's permissions. Both users and admins can only see installations that they have access to based on:
+
+    - Space permissions
+    - Plugins installed for the platform
+    - User access level in the platform
+  contact:
+    email: support@staffbase.com
+  license:
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: Apache License, Version 2.0
+  version: '1.0.0'
+servers:
+  - url: https://{your_domain}/api
+    variables:
+      your_domain:
+        default: exampleapp.staffbase.com
+        description: The domain of your Staffbase platform.
+security:
+  - ApiToken: []
+
+tags:
+  - name: Search
+    description: Endpoint for searching and retrieving installations.
+paths:
+  /installations/search:
+    get:
+      operationId: 'searchInstallations'
+      tags:
+        - Search
+      summary: 'Search installations'
+      description: |
+        This endpoint retrieves a list of installations that match the provided query parameters.
+        Installations refer to plugins that have been added to your platform. 
+        You can filter results based on keywords in attributes such as title, description, hastags, or content.
+      parameters:
+        - name: query
+          in: query
+          description: 'The search query parameter to filter installations by name or other attributes.'
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: 'The maximum number of installations to return.'
+          required: false
+          schema:
+            type: integer
+            default: 100
+            minimum: 1
+            maximum: 100
+          examples:
+            return_5:
+              value: 5
+              description: 'Return 5 installations.'
+        - name: sort
+          in: query
+          description: 'The field and direction by which the installations should be sorted.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - updated_asc
+              - updated_desc
+              - published_asc
+              - published_desc
+              - created_asc
+              - created_desc
+              - relevance_asc
+              - relevance_desc
+          examples:
+            sort_by_creation:
+              value: 'created_desc'
+              description: 'Sort by creation date in descending order.'
+        - name: cursor
+          in: query
+          description: 'The cursor displayed for pagination. If a value for the parameter `cursor` is present in the response, a next page is available with the next items listed in it. To get the next page, the value from the current response should be provided as a cursor query parameter to the current request. If the value in the response is not present or `null`, the paginated list ends.'
+          required: false
+          schema:
+            type: string
+          examples:
+            pagination_cursor:
+              value: 'MjAwMjkuNjk1OjY1OTgwN2IzMGUyYWY3MGYxYjk5YWFkMw=='
+              description: 'Cursor for paginated results.'
+      responses:
+        '200':
+          description: 'A list of installations matching the search criteria.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SearchResponseEntry'
+                  total:
+                    type: integer
+                    description: 'The total number of installations matching the search criteria.'
+                  nextCursor:
+                    type: string
+                    description: 'Cursor value for retrieving the next page of results. Null if there are no more results available.'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    ApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: |
+        An API token with read-only or higher access is required, formatted as: `Basic {API_Token}`.
+        [Learn more](https://developers.staffbase.com/concepts/authentication/).
+  schemas:
+    SearchResponseEntry:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/InstallationDTO'
+    Image:
+      type: object
+      properties:
+        original:
+          $ref: '#/components/schemas/ImageFormat'
+        crop:
+          $ref: '#/components/schemas/ImageFormat'
+        icon:
+          $ref: '#/components/schemas/ImageFormat'
+        thumb:
+          $ref: '#/components/schemas/ImageFormat'
+        wide:
+          $ref: '#/components/schemas/ImageFormat'
+        wide_first:
+          $ref: '#/components/schemas/ImageFormat'
+        compact:
+          $ref: '#/components/schemas/ImageFormat'
+        compact_first:
+          $ref: '#/components/schemas/ImageFormat'
+    ImageFormat:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          description: The url of the image.
+        width:
+          type: integer
+          format: int32
+        height:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: long
+        length:
+          type: integer
+          format: long
+        format:
+          type: string
+          format: file-extension
+        mimeType:
+          type: string
+          format: mime-type
+    InstallationDTO:
+      type: object
+      description: 'A plugin instance.'
+      properties:
+        id:
+          type: string
+          example: '60d21b4667d0d8992e610c85'
+        pluginID:
+          type: string
+          description: 'The unique identifier of the plugin instance.'
+          example: 'page'
+        spaceID:
+          type: string
+          description: 'The unique identifier of Space to which the plugin instance is added.'
+          example: '60d21b4667d0d8992e610c87'
+        created:
+          type: string
+          description: 'The timestamp when the plugin instance was created.'
+          example: '2025-02-17T13:44:02.596Z'
+        updated:
+          type: string
+          description: 'The timestamp when the plugin instance was last updated.'
+          example: '2025-03-18T10:50:25.530Z'
+        published:
+          type: string
+          description: 'The timestamp when the plugin instance was published.'
+          example: '2025-03-18T10:50:25.525Z'
+        contents:
+          type: object
+          description: 'This is only set for page instances and contains the page content.'
+          additionalProperties:
+            type: object
+            description: 'The content for a specific locale.'
+            properties:
+              content:
+                type: string
+                description: 'The content of the page.'
+                example: '<p>some page content</p>'
+        config:
+          type: object
+          properties:
+            localization:
+              type: object
+              description: 'Localizations of this plugin instance, like title and description.'
+              additionalProperties:
+                type: object
+                description: 'The localizations for the plugin instance in the specified locale.'
+                properties:
+                  title:
+                    type: string
+                    description: 'The title of the plugin instance.'
+                  description:
+                    type: string
+                    description: 'The description of the plugin instance'
+            icon:
+              type: string
+              description: 'The icon of the plugin instance. This is a single character, rendered using an iconic font'
+              example: 'E'
+            logo:
+              $ref: '#/components/schemas/Image'
+            logoDark:
+              $ref: '#/components/schemas/Image'
+            logoDesktopMenu:
+              $ref: '#/components/schemas/Image'
+  responses:
+    Unauthorized:
+      description: __Unauthorized__ - Request not authenticated due to missing, invalid, or expired session.
+      content:
+        application/json:
+          example:
+            identifier: 40102
+            statusCode: 401
+            message: This endpoint requires authentication.
+            type: NotLoggedInException
+
+    NotFound:
+      description: __Not Found__ - The requested entity could not be found.
+      content:
+        application/json:
+          example:
+            identifier: 40408
+            statusCode: 404
+            message: The requested installation was not found.
+            type: ObjectNotFoundException
+
+    BadRequest:
+      description: __BadRequest__ - Request was not valid, maybe missing or invalid parameters. See the response body for more details.
+      content:
+        application/json:
+          example:
+            identifier: 4003
+            statusCode: 400
+            message: Invalid parameter detected. [parameterName="<parameter>"]
+            type: InvalidParameterException
+
+    AccessDenied:
+      description: __Forbidden__ - Request not authorized due to missing permissions.
+      content:
+        application/json:
+          example:
+            identifier: 40308
+            statusCode: 403
+            message: You do not have permission to access this resource.
+            type: AccessDeniedException
